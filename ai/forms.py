@@ -8,7 +8,7 @@ class ProviderForm(forms.ModelForm):
     clear_api_key = forms.BooleanField(required=False, label="Remove the stored API key")
     class Meta:
         model = Provider
-        fields = ["name", "provider_type", "base_url", "model", "is_enabled"]
+        fields = ["name", "provider_type", "base_url", "model", "is_enabled", "supports_streaming"]
     def clean_base_url(self):
         value = self.cleaned_data["base_url"].strip().rstrip("/")
         provider_type = self.cleaned_data.get("provider_type")
