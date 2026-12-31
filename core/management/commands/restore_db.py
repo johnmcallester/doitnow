@@ -2,6 +2,7 @@ import os
 import subprocess
 from pathlib import Path
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import BaseCommand, CommandError
 from core.backup_crypto import decrypt_backup
 
@@ -21,6 +22,8 @@ class Command(BaseCommand):
             archive = decrypt_backup(encrypted)
         except OSError as exc:
             raise CommandError("Backup file could not be read.") from exc
+        except ImproperlyConfigured as exc:
+            raise CommandError(str(exc)) from exc
         env = os.environ.copy()
         env["PGPASSWORD"] = database.get("PASSWORD", "")
         command = ["pg_restore", "--host", database.get("HOST") or "127.0.0.1", "--port", str(database.get("PORT") or 5432), "--username", database["USER"], "--dbname", database["NAME"], "--clean", "--if-exists", "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction"]
