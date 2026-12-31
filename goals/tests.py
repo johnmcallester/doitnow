@@ -80,7 +80,7 @@ class GoalWorkflowTests(TestCase):
         response = self.client.post(reverse("goal_create"), {
             "plan": self.plan.pk, "category": "health", "goal_type": "quantitative",
             "title": "Run 100 km", "description": "Build consistency", "purpose": "Health",
-            "success_criteria": "Log 100 km", "priority": 2,
+            "success_criteria": "Log 100 km", "priority": 2, "status": "active",
             "baseline": "0", "target": "100", "current_value": "10", "unit": "km",
         })
         goal = Goal.objects.get(title="Run 100 km")
@@ -91,7 +91,7 @@ class GoalWorkflowTests(TestCase):
             "plan": self.plan.pk, "category": "spiritual", "goal_type": "qualitative",
             "title": "Build a consistent practice", "description": "A qualitative goal",
             "purpose": "Personal conviction", "success_criteria": "Document a sustained practice",
-            "priority": 3, "baseline": "", "target": "", "current_value": "", "unit": "",
+            "priority": 3, "status": "active", "baseline": "", "target": "", "current_value": "", "unit": "",
         })
         goal = Goal.objects.get(title="Build a consistent practice")
         self.assertRedirects(response, reverse("goal_detail", args=[goal.pk]))
