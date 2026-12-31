@@ -58,15 +58,9 @@ Generate a Django secret key:
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Edit `.env` and replace both placeholder secrets. Then load the variables into the current shell:
+Edit `.env` and replace both placeholder secrets. Django loads this file automatically when it starts.
 
-```bash
-set -a
-source .env
-set +a
-```
-
-The application deliberately does not load `.env` itself. Keep the file out of version control.
+The loader does not override environment variables already supplied by the operating system, CI, or a service manager. Keep `.env` out of version control.
 
 ## 5. Apply migrations and start the application
 
