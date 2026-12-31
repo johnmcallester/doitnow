@@ -6,4 +6,5 @@ urlpatterns = [
     path("settings/ai/providers/<int:pk>/test/", provider_views.provider_test, name="ai_provider_test"),
     path("settings/ai/fallback/", provider_views.provider_cloud_toggle, name="ai_provider_cloud_toggle"),
     path("settings/ai/fallback/clear/", provider_views.provider_clear_fallback, name="ai_provider_clear_fallback"),
+    path("settings/ai/journal-privacy/", provider_views.provider_journal_privacy_toggle, name="ai_journal_privacy_toggle"),
 ]
