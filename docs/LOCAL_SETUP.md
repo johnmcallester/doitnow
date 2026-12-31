@@ -125,3 +125,18 @@ Read [THREAT_MODEL.md](THREAT_MODEL.md) before storing sensitive information.
 - The application is intended for one trusted local OS account. Loopback binding does not protect the database or files from another local user with sufficient permissions, malware, or a compromised OS account.
 - Do not expose this development server to a network.
 - Run the PostgreSQL CI workflow and local migration/test smoke checks before considering the batch verified.
+
+
+## 9. Provider settings and credential encryption (Sprint 7)
+
+Generate a dedicated Fernet key and place it in your private `.env` file. Do not reuse the Django secret key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Set `DOITNOW_CREDENTIAL_ENCRYPTION_KEY` to the generated value. Keep a secure offline backup of this key alongside your encrypted database backups. If the key is lost, stored provider API keys cannot be recovered. If it is compromised, replace it and re-enter provider credentials; existing encrypted values will not decrypt under a new key.
+
+Open **AI Settings** in the application to add an OpenAI-compatible provider, set primary/fallback routing, test connectivity, and enable or disable cloud fallback. API keys are write-only in the interface: enter a replacement or explicitly remove the stored key. The initial Ollama provider is created automatically and remains loopback-only.
+
+Remote provider endpoints must use HTTPS and resolve only to public IP addresses. Provider redirects are rejected. These controls reduce SSRF risk but do not make arbitrary endpoints risk-free; configure only providers you trust.
