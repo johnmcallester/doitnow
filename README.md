@@ -1,21 +1,23 @@
 # DO IT NOW
 
-A local-first personal execution and reflection system. DO IT NOW is designed to help turn annual intentions into measurable work, maintain a private journal, review progress, and use local AI as an analytical assistant.
+A local-first personal execution and reflection system. DO IT NOW turns annual intentions into measurable work, supports private journaling, and will later use local AI as an analytical assistant.
 
 ## Current status
 
-**Sprint 0 — Engineering foundation (implementation in progress).**
+**Batch B — Identity + annual plans/goals (implementation in progress).**
 
-The current increment provides:
-- Django 5.2 LTS project foundation.
-- PostgreSQL-only database configuration.
-- Environment-based settings and secret handling.
-- Loopback-bound development workflow.
-- Initial charcoal-and-muted-gold interface.
-- Database readiness endpoint.
-- PostgreSQL-backed automated tests and GitHub Actions CI.
+The current implementation branch adds:
+- Django authentication with no public registration route.
+- Argon2id as the preferred password hasher and 12-character password validation.
+- Authenticated application routes and POST-based logout.
+- Annual plans with unique years and archive-with-history behaviour.
+- Six fixed goal categories.
+- Quantitative goals with baseline, target, current value, unit, and derived progress.
+- Qualitative goals with milestones and written evidence.
+- Supporting key results with weighted progress.
+- Updated charcoal-and-muted-gold workspace UI.
 
-Goals, journaling, reviews, authentication hardening, and AI features are intentionally staged for later sprints. Do not use this foundation build for sensitive journal data yet.
+The foundation and Batch B changes are on feature branches. Do not treat the batch as verified until CI passes and the local PostgreSQL migration/test workflow succeeds.
 
 ## Technology
 
@@ -31,15 +33,13 @@ Goals, journaling, reviews, authentication hardening, and AI features are intent
 
 ## Quick start
 
-See [Local development setup](docs/LOCAL_SETUP.md) for the full Fedora/Linux instructions.
+See [Local development setup](docs/LOCAL_SETUP.md) for Fedora/Linux instructions. The essential sequence is:
 
-At a high level:
-
-1. Create a Python 3.14 virtual environment.
-2. Install `requirements.txt`.
-3. Create a least-privilege PostgreSQL role and the `doitnow` database.
-4. Copy `.env.example` to `.env`, set unique secrets, and export the variables.
-5. Run migrations and tests.
+1. Create a Python 3.14 virtual environment and install `requirements.txt`.
+2. Create a least-privilege PostgreSQL role and the `doitnow` database.
+3. Copy `.env.example` to `.env`, set unique secrets, and restrict file permissions.
+4. Run `python manage.py migrate` and `python manage.py test`.
+5. Create the single local owner with `python manage.py createsuperuser`.
 6. Start Django on `127.0.0.1:8000`.
 
 ## Engineering principles
@@ -50,10 +50,11 @@ At a high level:
 - Deadline and stagnation detection must be deterministic, not dependent on an LLM.
 - Keep the dependency footprint small and avoid premature services/frameworks.
 - Never commit credentials, personal entries, database dumps, or local environment files.
+- Localhost is not a security boundary against other local users or malware.
 
 ## Agile delivery
 
-See [docs/SPRINTS.md](docs/SPRINTS.md) for sprint objectives, scope, acceptance criteria, exit evidence, and the Definition of Done.
+See [docs/SPRINTS.md](docs/SPRINTS.md) and [docs/IMPLEMENTATION_BATCHES.md](docs/IMPLEMENTATION_BATCHES.md) for sprint acceptance criteria and the grouped delivery plan.
 
 ## Local endpoints
 
