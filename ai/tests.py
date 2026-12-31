@@ -23,7 +23,7 @@ class LocalAITests(TestCase):
         context=analyst_context()
         self.assertIn(goal.title,context)
         self.assertNotIn("SECRET JOURNAL SENTENCE",context)
-    @patch("ai.views.stream_chat", return_value=iter(["Local ", "answer."]))
+    @patch("ai.views.stream_chat", return_value=iter([{"provider":"Ollama","remote":False},{"token":"Local "},{"token":"answer."}]))
     def test_chat_stream_persists_user_and_assistant_messages(self, mocked):
         conversation=Conversation.objects.create(owner=self.user)
         response=self.client.post(reverse("ai_conversation_stream",args=[conversation.pk]),data='{"message":"Explain subnetting"}',content_type="application/json")
