@@ -232,6 +232,7 @@ __marimo__/
 *.sql.gz
 *.dump
 *.backup
+*.dump.enc
 /backups/
 
 # Local application state
