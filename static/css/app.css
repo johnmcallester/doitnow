@@ -181,7 +181,9 @@ h1 span { color: var(--gold-bright); font-style: italic; }
     :root { --sidebar-width: 0px; }
     .sidebar { position: static; width: 100%; height: auto; padding: 17px 18px 12px; border-right: 0; border-bottom: 1px solid var(--border); }
     .brand-mark { width: 32px; height: 32px; }
-    .nav-caption, .navigation, .sidebar-bottom { display: none; }
+    .nav-caption, .sidebar-bottom { display: none; }
+    .navigation { display: flex; flex-direction: row; overflow-x: auto; gap: 5px; margin-top: 14px; padding-bottom: 2px; }
+    .navigation .nav-item { min-width: max-content; min-height: 34px; padding: 0 9px; font-size: 10px; }
     .topbar { height: 48px; flex-basis: 48px; padding: 0 19px; }
     .privacy-label { font-size: 7px; }
     .page-content { padding: 42px 19px 35px; }
