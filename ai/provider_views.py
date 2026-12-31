@@ -80,3 +80,13 @@ def provider_test(request, pk):
     else:
         messages.error(request, result["error"])
     return redirect("ai_provider_settings")
+
+@login_required
+@require_POST
+def provider_clear_fallback(request):
+    configuration = ensure_ai_configuration()
+    configuration.fallback_provider = None
+    configuration.cloud_fallback_enabled = False
+    configuration.save(update_fields=["fallback_provider", "cloud_fallback_enabled", "updated_at"])
+    messages.success(request, "Fallback provider removed and cloud fallback disabled.")
+    return redirect("ai_provider_settings")
