@@ -121,7 +121,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
 }
 
-# Local Ollama adapter; provider configuration and selective fallback arrive in Sprint 7.
+# Local Ollama defaults; provider routing is persisted in the application database.
 DOITNOW_OLLAMA_BASE_URL = os.environ.get("DOITNOW_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
 DOITNOW_OLLAMA_MODEL = os.environ.get("DOITNOW_OLLAMA_MODEL", "qwen3:4b")
 
