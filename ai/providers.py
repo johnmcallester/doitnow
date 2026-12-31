@@ -80,8 +80,8 @@ def test_provider_connection(provider):
     url = provider.base_url.rstrip("/")
     if not url.endswith("/v1"):
         url += "/v1"
-    request = urllib.request.Request(url + "/models", headers=_auth_headers(provider), method="GET")
     try:
+        request = urllib.request.Request(url + "/models", headers=_auth_headers(provider), method="GET")
         with _open_without_redirects(request, timeout=10) as response:
             payload = json.loads(response.read(1024 * 1024).decode("utf-8"))
         models = [item.get("id") for item in payload.get("data", []) if item.get("id")]
