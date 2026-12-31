@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -107,5 +108,5 @@ class GoalWorkflowTests(TestCase):
         self.assertTrue(Goal.objects.filter(pk=goal.pk).exists())
 
     def test_duplicate_year_is_rejected_by_database(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError), transaction.atomic():
             AnnualPlan.objects.create(year=2027, title="Duplicate")
