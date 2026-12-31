@@ -27,7 +27,10 @@ class Command(BaseCommand):
         env = os.environ.copy()
         env["PGPASSWORD"] = database.get("PASSWORD", "")
         command = ["pg_restore", "--host", database.get("HOST") or "127.0.0.1", "--port", str(database.get("PORT") or 5432), "--username", database["USER"], "--dbname", database["NAME"], "--clean", "--if-exists", "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction"]
-        result = subprocess.run(command, input=archive, capture_output=True, env=env, check=False)
+        try:
+            result = subprocess.run(command, input=archive, capture_output=True, env=env, check=False)
+        except OSError as exc:
+            raise CommandError("pg_restore could not be executed. Install PostgreSQL client tools.") from exc
         if result.returncode:
             raise CommandError("pg_restore failed. The target database may be incompatible or the application role may lack restore privileges.")
         self.stdout.write(self.style.SUCCESS("Encrypted backup restored successfully."))
