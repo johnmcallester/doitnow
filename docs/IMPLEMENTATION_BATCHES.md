@@ -37,3 +37,25 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - Editing an entry snapshots prior text fields before the update; revision pages are read-only.
 - Journal content is not included in logs or general AI context. AI integration is not implemented in this batch.
 - CI and local PostgreSQL migration/workflow smoke tests must pass before merge.
+
+
+## Batch D acceptance gate — Sprints 5 + 6
+
+### Sprint 5 — Reviews and analytics
+- Weekly periods are Monday–Sunday; monthly, quarterly, and annual windows use calendar boundaries.
+- Snapshots derive from PostgreSQL goal, progress, accountability, and journal-count records; journal text is not included.
+- Completion rates and counts are deterministic and handle empty periods.
+- Review records are owner-scoped. Refreshing metrics does not overwrite written reflections or commitments.
+- Historical reviews remain available and do not mutate annual plan/goal history.
+- Charts render from aggregate category counts only.
+
+### Sprint 6 — Local AI analyst and chat
+- Ollama OpenAI-compatible chat-completions adapter defaults to `http://127.0.0.1:11434/v1` and `qwen3:4b`; both are environment-configurable.
+- The initial adapter rejects non-loopback endpoints. Provider configuration and cloud fallback are intentionally deferred to Sprint 7.
+- Conversations and messages persist in PostgreSQL and are owner-scoped; assistant responses stream to the browser.
+- General chat receives only its system prompt and its own conversation history. It does not receive goals, progress records, or journal entries.
+- AI Analyst receives a bounded goal/progress/accountability summary. Journal content is excluded by construction.
+- AI cannot mutate goals, progress, accountability records, or journal entries.
+- Failed model requests preserve the user's message for retry; logs do not include prompt or response bodies.
+- Automated tests cover review period boundaries, snapshot calculations, reflection preservation, ownership, journal-context exclusion, and chat streaming.
+- Local Ollama smoke testing is required; CI mocks the model stream and does not require a running model.
