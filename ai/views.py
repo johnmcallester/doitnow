@@ -1,0 +1,96 @@
+import json
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from .models import ChatMessage, Conversation
+from .services import SYSTEM_PROMPT, analyst_context, stream_chat
+
+@login_required
+def conversation_list(request):
+    conversations = Conversation.objects.filter(owner=request.user)
+    return render(request, "ai/conversation_list.html", {"conversations": conversations})
+
+@login_required
+def conversation_create(request):
+    conversation = Conversation.objects.create(owner=request.user)
+    return redirect("ai_conversation", pk=conversation.pk)
+
+@login_required
+def conversation_detail(request, pk):
+    conversation = get_object_or_404(Conversation, pk=pk, owner=request.user)
+    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "messages": conversation.messages.all(), "model": settings.DOITNOW_OLLAMA_MODEL})
+
+@login_required
+def conversation_stream(request, pk):
+    conversation = get_object_or_404(Conversation, pk=pk, owner=request.user)
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+    try:
+        body = json.loads(request.body or "{}")
+    except ValueError:
+        return JsonResponse({"error": "Invalid request body."}, status=400)
+    prompt = str(body.get("message", "")).strip()
+    if not prompt or len(prompt) > 12000:
+        return JsonResponse({"error": "Message must contain 1–12,000 characters."}, status=400)
+    user_message = ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.USER, content=prompt)
+    if conversation.title == "New conversation":
+        conversation.title = prompt[:70]
+    conversation.updated_at = timezone.now()
+    conversation.save(update_fields=["title", "updated_at"])
+    history = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for item in conversation.messages.exclude(pk=user_message.pk).order_by("-created_at")[:20][::-1]:
+        history.append({"role": item.role, "content": item.content})
+    history.append({"role": "user", "content": prompt})
+
+    def generate():
+        answer_parts = []
+        try:
+            for piece in stream_chat(history):
+                answer_parts.append(piece)
+                yield "data: " + json.dumps({"token": piece}) + "\n\n"
+            answer = "".join(answer_parts).strip()
+            if answer:
+                ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.ASSISTANT, content=answer)
+                conversation.updated_at = timezone.now()
+                conversation.save(update_fields=["updated_at"])
+            yield "data: " + json.dumps({"done": True}) + "\n\n"
+        except Exception as exc:
+            # Error messages are intentionally generic; never expose provider response bodies or secrets.
+            yield "data: " + json.dumps({"error": str(exc) if isinstance(exc, RuntimeError) else "Local AI request failed. Check the Ollama service and application logs."}) + "\n\n"
+        yield "data: [DONE]\n\n"
+    response = StreamingHttpResponse(generate(), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response
+
+@login_required
+def analyst(request):
+    return render(request, "ai/analyst.html", {"model": settings.DOITNOW_OLLAMA_MODEL})
+
+@login_required
+def analyst_stream(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+    try:
+        body = json.loads(request.body or "{}")
+    except ValueError:
+        return JsonResponse({"error": "Invalid request body."}, status=400)
+    prompt = str(body.get("message", "")).strip()
+    if not prompt or len(prompt) > 8000:
+        return JsonResponse({"error": "Question must contain 1–8,000 characters."}, status=400)
+    context = analyst_context()
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
+    def generate():
+        try:
+            for piece in stream_chat(messages):
+                yield "data: " + json.dumps({"token": piece}) + "\n\n"
+            yield "data: " + json.dumps({"done": True}) + "\n\n"
+        except Exception as exc:
+            yield "data: " + json.dumps({"error": str(exc) if isinstance(exc, RuntimeError) else "Local AI request failed. Check the Ollama service and application logs."}) + "\n\n"
+        yield "data: [DONE]\n\n"
+    response = StreamingHttpResponse(generate(), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response
