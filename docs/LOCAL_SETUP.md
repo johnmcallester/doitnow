@@ -7,7 +7,7 @@ This guide targets Fedora/Linux, Python 3.14, and PostgreSQL 18.7.
 ```bash
 git clone https://github.com/johnmcallester/doitnow.git
 cd doitnow
-git checkout feature/reviews-local-ai
+git checkout feature/provider-settings-fallback
 ```
 
 ## 2. Create an isolated Python environment
