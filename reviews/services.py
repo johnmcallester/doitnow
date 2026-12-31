@@ -1,12 +1,13 @@
 from datetime import date, timedelta
 from django.db.models import Count
+from django.utils import timezone
 from goals.models import Goal, GoalStatusHistory
 from execution.models import AccountabilityEvent, JournalEntry, ProgressRecord
 from .models import Review
 
 
 def period_window(period, reference=None):
-    reference = reference or date.today()
+    reference = reference or timezone.localdate()
     if period == Review.Period.WEEKLY:
         start = reference - timedelta(days=reference.weekday())
         return start, start + timedelta(days=6)
