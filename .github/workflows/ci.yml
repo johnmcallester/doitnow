@@ -54,6 +54,17 @@ jobs:
           POSTGRES_PORT: "5432"
         run: python manage.py check
 
+      - name: Check migration state
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-real-secret
+          DJANGO_DEBUG: "true"
+          POSTGRES_DB: doitnow_test
+          POSTGRES_USER: doitnow_ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+        run: python manage.py makemigrations --check --dry-run
+
       - name: Apply migrations
         env:
           DJANGO_SECRET_KEY: ci-only-not-a-real-secret
