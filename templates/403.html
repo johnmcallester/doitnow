@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Request rejected · DO IT NOW{% endblock %}
+{% block content %}
+<section class="form-page narrow">
+    <div class="eyebrow"><span class="eyebrow-line"></span> SECURITY CONTROL</div>
+    <h1>Request <span>rejected.</span></h1>
+    <p class="welcome-copy">The request could not be verified. Return to the application and retry the action.</p>
+    <a class="button-secondary" href="{% url 'dashboard' %}">Return to overview</a>
+</section>
+{% endblock %}
