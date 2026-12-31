@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from .models import ChatMessage, Conversation
 from .services import SYSTEM_PROMPT, analyst_context, stream_chat
 from .providers import ensure_ai_configuration
@@ -16,6 +17,7 @@ def conversation_list(request):
     return render(request, "ai/conversation_list.html", {"conversations": conversations, "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
 
 @login_required
+@require_POST
 def conversation_create(request):
     conversation = Conversation.objects.create(owner=request.user)
     return redirect("ai_conversation", pk=conversation.pk)
