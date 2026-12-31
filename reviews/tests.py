@@ -40,3 +40,14 @@ class ReviewTests(TestCase):
         self.assertEqual(response.status_code,200)
         self.assertContains(response,"PERIOD-OVER-PERIOD")
         self.assertContains(response,"Completion-rate change")
+
+    def test_user_can_generate_a_historical_annual_review(self):
+        response=self.client.post(reverse("review_create"),{"period":"annual","reference_date":"2026-12-31"})
+        self.assertEqual(response.status_code,302)
+        review=Review.objects.get(owner=self.user,period="annual")
+        self.assertEqual(review.start_date,date(2026,1,1))
+        self.assertEqual(review.end_date,date(2026,12,31))
+    def test_future_review_reference_date_is_rejected(self):
+        response=self.client.post(reverse("review_create"),{"period":"monthly","reference_date":"2028-01-01"})
+        self.assertEqual(response.status_code,400)
+        self.assertFalse(Review.objects.exists())
