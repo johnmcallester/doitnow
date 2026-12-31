@@ -47,9 +47,10 @@ def conversation_stream(request, pk):
     def generate():
         answer_parts = []
         try:
-            for piece in stream_chat(history):
-                answer_parts.append(piece)
-                yield "data: " + json.dumps({"token": piece}) + "\n\n"
+            for event in stream_chat(history, operation="general_chat"):
+                if "token" in event:
+                    answer_parts.append(event["token"])
+                yield "data: " + json.dumps(event) + "\n\n"
             answer = "".join(answer_parts).strip()
             if answer:
                 ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.ASSISTANT, content=answer)
@@ -84,8 +85,8 @@ def analyst_stream(request):
     messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
     def generate():
         try:
-            for piece in stream_chat(messages):
-                yield "data: " + json.dumps({"token": piece}) + "\n\n"
+            for event in stream_chat(messages, operation="goal_analysis"):
+                yield "data: " + json.dumps(event) + "\n\n"
             yield "data: " + json.dumps({"done": True}) + "\n\n"
         except Exception as exc:
             yield "data: " + json.dumps({"error": str(exc) if isinstance(exc, RuntimeError) else "Local AI request failed. Check the Ollama service and application logs."}) + "\n\n"
