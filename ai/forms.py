@@ -4,7 +4,7 @@ from .models import Provider
 from .providers import validate_provider_url
 
 class ProviderForm(forms.ModelForm):
-    api_key = forms.CharField(required=False, widget=forms.PasswordInput(render_value=False), help_text="Leave blank to keep the existing key. The key is encrypted before storage.")
+    api_key = forms.CharField(required=False, max_length=4096, widget=forms.PasswordInput(render_value=False), help_text="Leave blank to keep the existing key. The key is encrypted before storage.")
     clear_api_key = forms.BooleanField(required=False, label="Remove the stored API key")
     class Meta:
         model = Provider
