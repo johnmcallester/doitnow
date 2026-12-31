@@ -9,6 +9,12 @@
     <p>{{ goal.success_criteria }}</p><div class="summary-meta"><span>Priority {{ goal.priority }}/5</span><span>{% if goal.deadline %}Due {{ goal.deadline }}{% else %}No deadline{% endif %}</span></div>
     {% if goal.plan.status == "active" and goal.status != "archived" %}<div class="form-actions"><a class="button-secondary" href="{% url 'goal_edit' goal.pk %}">Edit goal</a><form method="post" action="{% url 'goal_archive' goal.pk %}">{% csrf_token %}<button class="button-secondary" type="submit">Archive</button></form></div>{% else %}<p class="form-footnote">This record is archived and read-only.</p>{% endif %}
 </section>
+{% if goal.goal_type == "quantitative" and goal.plan.status == "active" and goal.status == "active" %}
+<section class="panel" style="margin:1.5rem 0"><div class="panel-heading"><div><span class="section-kicker">EXECUTION LOG</span><h2>Record progress</h2></div></div><form method="post" action="{% url 'progress_add' goal.pk %}" class="compact-form">{% csrf_token %}<label for="progress-value">Current {{ goal.unit }}</label><input class="form-control" id="progress-value" name="value" type="number" step="0.01" required value="{{ goal.current_value }}"><label for="progress-note">What changed?</label><textarea class="form-control" id="progress-note" name="note" rows="2"></textarea><button class="button-primary" type="submit">Record update</button></form></section>
+{% endif %}
+{% if goal.goal_type == "quantitative" %}
+<section class="panel" style="margin:1.5rem 0"><div class="panel-heading"><div><span class="section-kicker">APPEND-ONLY HISTORY</span><h2>Progress updates</h2></div></div>{% for record in goal.progress_records.all %}<div class="metric-line"><span>{{ record.recorded_at|date:"j M Y, H:i" }} · {{ record.note|default:"No note" }}</span><strong>{{ record.value }} {{ goal.unit }}</strong></div>{% empty %}<p class="empty-state">No progress updates recorded yet.</p>{% endfor %}</section>
+{% endif %}
 <div class="content-grid two-column detail-sections">
 {% if goal.goal_type == "quantitative" %}
 <section class="panel">
