@@ -1,6 +1,7 @@
 import json
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from django.conf import settings
 from goals.models import Goal
 from execution.models import AccountabilityEvent, ProgressRecord
@@ -25,8 +26,11 @@ def analyst_context():
 
 def _endpoint():
     base = getattr(settings, "DOITNOW_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
-    if not base.startswith("http://127.0.0.1:") and not base.startswith("http://localhost:"):
+    parsed = urlsplit(base)
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"} or parsed.username or parsed.password or not parsed.port:
         raise ValueError("The initial local AI adapter only permits an HTTP loopback Ollama endpoint.")
+    if parsed.path not in {"", "/v1"} or parsed.query or parsed.fragment:
+        raise ValueError("Configure the Ollama base URL as http://127.0.0.1:11434/v1.")
     return base + "/chat/completions"
 
 
