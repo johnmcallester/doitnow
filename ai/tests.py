@@ -1,0 +1,43 @@
+from unittest.mock import patch
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from execution.models import JournalEntry
+from goals.models import AnnualPlan, Goal
+from .models import ChatMessage, Conversation
+from .services import analyst_context
+
+class LocalAITests(TestCase):
+    def setUp(self):
+        self.user=get_user_model().objects.create_user(username="aiowner",password="A-long-unique-password-2027")
+        self.client.force_login(self.user)
+    def test_conversations_are_owner_scoped(self):
+        conversation=Conversation.objects.create(owner=self.user)
+        other=get_user_model().objects.create_user(username="otherai",password="A-long-unique-password-2027")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse("ai_conversation",args=[conversation.pk])).status_code,404)
+    def test_analyst_context_excludes_journal_content(self):
+        plan=AnnualPlan.objects.create(year=2027,title="Plan")
+        goal=Goal.objects.create(plan=plan,category="personal",goal_type="qualitative",title="Practice focus")
+        JournalEntry.objects.create(content="SECRET JOURNAL SENTENCE",title="Private entry")
+        context=analyst_context()
+        self.assertIn(goal.title,context)
+        self.assertNotIn("SECRET JOURNAL SENTENCE",context)
+    @patch("ai.views.stream_chat", return_value=iter(["Local ", "answer."]))
+    def test_chat_stream_persists_user_and_assistant_messages(self, mocked):
+        conversation=Conversation.objects.create(owner=self.user)
+        response=self.client.post(reverse("ai_conversation_stream",args=[conversation.pk]),data='{"message":"Explain subnetting"}',content_type="application/json")
+        self.assertEqual(response.status_code,200)
+        body=b"".join(response.streaming_content).decode()
+        self.assertIn("Local ",body)
+        self.assertEqual(conversation.messages.count(),2)
+        self.assertEqual(conversation.messages.filter(role="assistant").get().content,"Local answer.")
+    def test_chat_rejects_invalid_method_and_empty_prompt(self):
+        conversation=Conversation.objects.create(owner=self.user)
+        self.assertEqual(self.client.get(reverse("ai_conversation_stream",args=[conversation.pk])).status_code,405)
+        response=self.client.post(reverse("ai_conversation_stream",args=[conversation.pk]),data='{"message":" "}',content_type="application/json")
+        self.assertEqual(response.status_code,400)
+    @override_settings(DOITNOW_OLLAMA_BASE_URL="http://10.0.0.5:11434/v1")
+    def test_non_loopback_provider_is_rejected(self):
+        from .services import _endpoint
+        with self.assertRaises(ValueError): _endpoint()
