@@ -2,6 +2,7 @@ import os
 import subprocess
 from pathlib import Path
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import BaseCommand, CommandError
 from core.backup_crypto import encrypt_backup
 
@@ -19,7 +20,10 @@ class Command(BaseCommand):
         result = subprocess.run(command, capture_output=True, env=env, check=False)
         if result.returncode:
             raise CommandError("pg_dump failed. Check PostgreSQL connectivity and application-role permissions.")
-        encrypted = encrypt_backup(result.stdout)
+        try:
+            encrypted = encrypt_backup(result.stdout)
+        except ImproperlyConfigured as exc:
+            raise CommandError(str(exc)) from exc
         destination = Path(options["output"]).expanduser().resolve()
         destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         try:
