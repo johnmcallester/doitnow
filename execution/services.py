@@ -1,4 +1,3 @@
-from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from goals.models import AnnualPlan, Goal, Milestone
@@ -7,19 +6,20 @@ from .models import AccountabilityEvent, ProgressRecord
 
 @transaction.atomic
 def record_progress(*, goal, value, note="", recorded_at=None):
-    if goal.goal_type != Goal.GoalType.QUANTITATIVE:
+    # Serialize updates per goal so current_value reflects the last committed update.
+    locked_goal = Goal.objects.select_for_update().select_related("plan").get(pk=goal.pk)
+    if locked_goal.goal_type != Goal.GoalType.QUANTITATIVE:
         raise ValueError("Progress values can only be recorded for quantitative goals.")
-    if goal.status not in (Goal.Status.ACTIVE, Goal.Status.PAUSED) or goal.plan.status != AnnualPlan.Status.ACTIVE:
+    if locked_goal.status not in (Goal.Status.ACTIVE, Goal.Status.PAUSED) or locked_goal.plan.status != AnnualPlan.Status.ACTIVE:
         raise ValueError("Progress cannot be recorded against an inactive or archived goal.")
-    recorded_at = recorded_at or timezone.now()
-    record = ProgressRecord.objects.create(goal=goal, value=value, note=note, recorded_at=recorded_at)
-    goal.current_value = value
-    goal.save(update_fields=["current_value", "updated_at"])
+    record = ProgressRecord.objects.create(goal=locked_goal, value=value, note=note, recorded_at=recorded_at or timezone.now())
+    locked_goal.current_value = value
+    locked_goal.save(update_fields=["current_value", "updated_at"])
     return record
 
 
 def detect_accountability_events(*, today=None, stagnation_days=14):
-    """Create idempotent deterministic events; safe to run repeatedly."""
+    """Create deterministic, idempotent accountability events."""
     today = today or timezone.localdate()
     created = []
     goals = Goal.objects.filter(status__in=[Goal.Status.ACTIVE, Goal.Status.PAUSED], plan__status=AnnualPlan.Status.ACTIVE).select_related("plan")
@@ -28,21 +28,25 @@ def detect_accountability_events(*, today=None, stagnation_days=14):
             key = f"goal:{goal.pk}:overdue:{goal.deadline.isoformat()}"
             event = _create_event(key, goal, AccountabilityEvent.Kind.GOAL_OVERDUE,
                 f"Deadline missed: {goal.title}", f"The goal deadline was {goal.deadline.isoformat()}. Review the commitment and decide the next corrective action.")
-            if event: created.append(event)
+            if event:
+                created.append(event)
         if goal.goal_type == Goal.GoalType.QUANTITATIVE:
             last = goal.progress_records.order_by("-recorded_at").first()
-            anchor = last.recorded_at.date() if last else goal.created_at.date()
+            anchor_dt = last.recorded_at if last else goal.created_at
+            anchor = timezone.localtime(anchor_dt).date()
             if (today - anchor).days >= stagnation_days:
                 key = f"goal:{goal.pk}:stagnation:{anchor.isoformat()}"
                 event = _create_event(key, goal, AccountabilityEvent.Kind.STAGNATION,
                     f"No recent progress: {goal.title}", f"No quantitative progress has been recorded for at least {stagnation_days} days. Record a truthful update or revise the execution approach.")
-                if event: created.append(event)
+                if event:
+                    created.append(event)
     milestones = Milestone.objects.filter(is_completed=False, due_date__lt=today, goal__status__in=[Goal.Status.ACTIVE, Goal.Status.PAUSED], goal__plan__status=AnnualPlan.Status.ACTIVE).select_related("goal")
     for milestone in milestones:
         key = f"milestone:{milestone.pk}:overdue:{milestone.due_date.isoformat()}"
         event = _create_event(key, milestone.goal, AccountabilityEvent.Kind.MILESTONE_OVERDUE,
             f"Milestone overdue: {milestone.title}", f"The milestone due date was {milestone.due_date.isoformat()}. Record evidence, complete it, or explicitly re-plan it.")
-        if event: created.append(event)
+        if event:
+            created.append(event)
     return created
 
 
