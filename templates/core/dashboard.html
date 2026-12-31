@@ -1,73 +1,9 @@
 {% extends "base.html" %}
-
 {% block title %}Overview · DO IT NOW{% endblock %}
-
 {% block content %}
-<section class="welcome-block">
-    <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL EXECUTION SYSTEM</div>
-    <h1>Make this year <span>deliberate.</span></h1>
-    <p class="welcome-copy">A private space to turn intentions into action, measure what matters, and reflect with honesty.</p>
-</section>
-
-<section class="year-panel">
-    <div class="year-panel-main">
-        <div class="section-kicker">CURRENT PLANNING YEAR</div>
-        <div class="year-value">{{ current_year }}</div>
-        <p>Your next chapter starts with a clear plan.</p>
-    </div>
-    <div class="year-panel-side">
-        <span class="panel-index">01 <i>/ 08</i></span>
-        <span class="panel-line"></span>
-        <span class="panel-status"><span class="status-dot"></span> FOUNDATION SPRINT</span>
-        <span class="panel-caption">Building the system before filling it with goals.</span>
-    </div>
-    <div class="panel-watermark" aria-hidden="true">D</div>
-</section>
-
-<section class="section-heading">
-    <div>
-        <div class="section-kicker">THE SYSTEM</div>
-        <h2>Built around execution.</h2>
-    </div>
-    <span class="section-note">CAPABILITIES UNLOCK AS THEY ARE BUILT</span>
-</section>
-
-<section class="feature-grid" aria-label="Application capabilities">
-    <article class="feature-card feature-card-active">
-        <div class="feature-top"><span class="feature-number">01</span><span class="feature-state">IN PROGRESS</span></div>
-        <div class="feature-icon">⌁</div>
-        <h3>Plan with intent</h3>
-        <p>Define annual outcomes across the areas of life that matter.</p>
-        <span class="feature-meta">ANNUAL PLANS · GOALS</span>
-    </article>
-    <article class="feature-card">
-        <div class="feature-top"><span class="feature-number">02</span><span class="feature-state">UPCOMING</span></div>
-        <div class="feature-icon">↗</div>
-        <h3>Track the work</h3>
-        <p>Record progress, recognize stagnation, and confront missed commitments.</p>
-        <span class="feature-meta">PROGRESS · ACCOUNTABILITY</span>
-    </article>
-    <article class="feature-card">
-        <div class="feature-top"><span class="feature-number">03</span><span class="feature-state">UPCOMING</span></div>
-        <div class="feature-icon">▤</div>
-        <h3>Reflect honestly</h3>
-        <p>Capture daily experiences and the moments that change your direction.</p>
-        <span class="feature-meta">JOURNAL · REVIEWS</span>
-    </article>
-    <article class="feature-card">
-        <div class="feature-top"><span class="feature-number">04</span><span class="feature-state">UPCOMING</span></div>
-        <div class="feature-icon">⌘</div>
-        <h3>Think with context</h3>
-        <p>Use local AI to examine patterns without surrendering control of your data.</p>
-        <span class="feature-meta">LOCAL AI · PRIVATE CONTEXT</span>
-    </article>
-</section>
-
-<section class="foundation-note">
-    <span class="note-mark">i</span>
-    <div>
-        <strong>Foundation sprint is in progress.</strong>
-        <p>Planning and tracking features are intentionally not active yet. First, we verify the application, database, and development workflow.</p>
-    </div>
-</section>
+<section class="welcome-block"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL EXECUTION SYSTEM</div><h1>Make this year <span>deliberate.</span></h1><p class="welcome-copy">A private space to turn intentions into action, measure what matters, and reflect with honesty.</p></section>
+<section class="year-panel"><div class="year-panel-main"><div class="section-kicker">CURRENT PLANNING YEAR</div><div class="year-value">{{ current_year }}</div><p>{{ plan.title }}{% if plan.theme %} · {{ plan.theme }}{% endif %}</p></div><div class="year-panel-side"><span class="panel-index">{{ active_goal_count }} <i>/ {{ goal_count }} active</i></span><span class="panel-line"></span><span class="panel-status"><span class="status-dot"></span> PLAN IN PROGRESS</span><span class="panel-caption">Build consistency through clear commitments.</span></div><div class="panel-watermark" aria-hidden="true">D</div></section>
+<div class="stat-grid"><article class="stat-card"><span class="section-kicker">TOTAL GOALS</span><strong>{{ goal_count }}</strong><small>Across all six categories</small></article><article class="stat-card"><span class="section-kicker">ACTIVE</span><strong>{{ active_goal_count }}</strong><small>Currently in execution</small></article><article class="stat-card"><span class="section-kicker">COMPLETED</span><strong>{{ completed_goal_count }}</strong><small>Commitments fulfilled</small></article></div>
+<section class="section-heading"><div><div class="section-kicker">CURRENT PLAN</div><h2>Priority commitments.</h2></div><a class="text-link" href="{% url 'goal_list' %}">View all goals →</a></section>
+<div class="goal-grid compact-goal-grid">{% for goal in goals %}<a class="goal-card" href="{% url 'goal_detail' goal.pk %}"><div class="goal-card-top"><span class="category-tag">{{ goal.get_category_display }}</span><span class="status-tag">{{ goal.get_status_display|upper }}</span></div><h2>{{ goal.title }}</h2><p>{{ goal.description|default:goal.purpose|truncatechars:100 }}</p><div class="progress-track"><span style="width: {{ goal.progress_percent }}%"></span></div><div class="goal-card-foot"><span>{{ goal.progress_percent }}% complete</span><span>Priority {{ goal.priority }}</span></div></a>{% empty %}<div class="empty-state panel">No goals recorded for {{ current_year }}. <a class="text-link" href="{% url 'goal_create' %}">Create your first goal.</a></div>{% endfor %}</div>
 {% endblock %}
