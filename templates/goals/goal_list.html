@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Goals · DO IT NOW{% endblock %}
+{% block breadcrumb %}GOALS{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div class="eyebrow"><span class="eyebrow-line"></span> EXECUTION REGISTER</div>
+    <h1>Your <span>goals.</span></h1>
+    <p class="welcome-copy">A goal is a commitment with a defined outcome, not a vague intention.</p>
+</section>
+<div class="toolbar">
+    <form method="get" class="inline-form"><label for="year">Planning year</label><select id="year" name="year" class="form-control" onchange="this.form.submit()">{% for plan in plans %}<option value="{{ plan.year }}" {% if selected_plan.pk == plan.pk %}selected{% endif %}>{{ plan.year }} — {{ plan.title }}</option>{% endfor %}</select></form>
+    {% if selected_plan and selected_plan.status == "active" %}<a class="button-primary" href="{% url 'goal_create' %}?year={{ selected_plan.year }}">Add goal</a>{% endif %}
+</div>
+{% if selected_plan %}
+<div class="goal-grid">
+    {% for goal in goals %}
+    {% if goal.status != "archived" %}
+    <a class="goal-card" href="{% url 'goal_detail' goal.pk %}">
+        <div class="goal-card-top"><span class="category-tag">{{ goal.get_category_display }}</span><span class="status-tag">{{ goal.get_status_display|upper }}</span></div>
+        <h2>{{ goal.title }}</h2><p>{{ goal.description|default:goal.purpose|truncatechars:120 }}</p>
+        <div class="progress-track"><span style="width: {{ goal.progress_percent }}%"></span></div>
+        <div class="goal-card-foot"><span>{{ goal.progress_percent }}% complete</span><span>{{ goal.get_goal_type_display }}</span></div>
+    </a>
+    {% endif %}
+    {% empty %}<p class="empty-state">No goals in this plan yet. Add the first one.</p>{% endfor %}
+</div>
+{% else %}<div class="empty-state panel">No annual plan exists yet. Create one under Annual Plans before adding goals.</div>{% endif %}
+{% endblock %}
