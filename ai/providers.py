@@ -16,7 +16,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 def _open_without_redirects(request, timeout):
-    return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect).open(request, timeout=timeout)
 SENSITIVE_OPERATIONS = {"journal_analysis", "personal_assessment", "periodic_review"}
 AUTO_FALLBACK_OPERATIONS = {"general_chat", "goal_analysis"}
 
