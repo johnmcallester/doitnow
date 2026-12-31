@@ -58,7 +58,7 @@ class KeyResultForm(StyledModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("baseline") is not None and cleaned.get("target") == cleaned.get("baseline"):
+        if cleaned.get("baseline") is not None and cleaned.get("target") is not None and cleaned.get("target") == cleaned.get("baseline"):
             self.add_error("target", "Target must differ from baseline.")
         return cleaned
 
