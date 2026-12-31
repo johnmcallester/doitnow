@@ -33,3 +33,10 @@ class ReviewTests(TestCase):
         other=get_user_model().objects.create_user(username="other",password="A-long-unique-password-2027")
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse("review_detail",args=[review.pk])).status_code,404)
+
+    def test_review_detail_compares_with_previous_calendar_period(self):
+        review,_=create_review(owner=self.user,period=Review.Period.MONTHLY,reference=date(2027,1,15))
+        response=self.client.get(reverse("review_detail",args=[review.pk]))
+        self.assertEqual(response.status_code,200)
+        self.assertContains(response,"PERIOD-OVER-PERIOD")
+        self.assertContains(response,"Completion-rate change")
