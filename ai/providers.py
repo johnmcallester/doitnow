@@ -94,7 +94,10 @@ def test_provider_connection(provider):
 def _provider_stream(provider, messages):
     if not provider.supports_streaming:
         raise RuntimeError("The selected provider does not support streaming responses.")
-    validate_provider_url(provider.provider_type, provider.base_url)
+    try:
+        validate_provider_url(provider.provider_type, provider.base_url)
+    except ValueError as exc:
+        raise RuntimeError("Provider endpoint failed URL or network security validation.") from exc
     base = provider.base_url.rstrip("/")
     if not base.endswith("/v1"):
         base += "/v1"
