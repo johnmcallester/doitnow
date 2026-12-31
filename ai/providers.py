@@ -141,7 +141,7 @@ def stream_chat(messages, *, operation="general_chat", approval_granted=False):
     fallback = configuration.fallback_provider
     if fallback is None or not fallback.is_enabled:
         raise RuntimeError("The primary provider failed and no enabled fallback provider is configured.")
-    if operation in SENSITIVE_OPERATIONS and fallback.provider_type != Provider.ProviderType.OLLAMA and not approval_granted:
+    if operation_requires_approval(operation, fallback) and not approval_granted:
         raise RuntimeError("This operation requires your explicit approval before sending its context to a remote provider.")
     if operation not in AUTO_FALLBACK_OPERATIONS and operation not in SENSITIVE_OPERATIONS:
         raise RuntimeError("Automatic fallback is not permitted for this operation.")
