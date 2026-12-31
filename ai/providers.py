@@ -127,10 +127,14 @@ def _provider_stream(provider, messages):
 
 
 def stream_chat(messages, *, operation="general_chat", approval_granted=False):
+    if operation not in AUTO_FALLBACK_OPERATIONS and operation not in SENSITIVE_OPERATIONS:
+        raise RuntimeError("LLM processing is not enabled for this operation.")
     configuration = ensure_ai_configuration()
     primary = configuration.primary_provider
     if primary is None or not primary.is_enabled:
         raise RuntimeError("No enabled primary LLM provider is configured.")
+    if operation_requires_approval(operation, primary) and not approval_granted:
+        raise RuntimeError("This operation requires your explicit approval before sending its context to a remote provider.")
     emitted = False
     yield {"provider": primary.name, "remote": primary.provider_type != Provider.ProviderType.OLLAMA, "fallback": False}
     try:
