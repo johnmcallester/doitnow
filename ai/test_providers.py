@@ -3,8 +3,10 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from .models import AIConfiguration, Provider
+from execution.models import JournalEntry
 from .crypto import decrypt_secret, encrypt_secret
 from .providers import ensure_ai_configuration, stream_chat, validate_provider_url, operation_requires_approval
+from .services import analyst_context
 
 class ProviderSettingsTests(TestCase):
     def setUp(self):
@@ -120,3 +122,12 @@ class ProviderSettingsTests(TestCase):
         stream=stream_chat([{"role":"user","content":"private"}],operation="journal_analysis")
         with self.assertRaisesRegex(RuntimeError,"explicit approval"):
             next(stream)
+
+    def test_journal_context_requires_setting_and_explicit_selection(self):
+        JournalEntry.objects.create(content="Private reflection content",title="Private")
+        self.assertNotIn("Private reflection content",analyst_context())
+        with self.assertRaises(PermissionError): analyst_context(include_journal=True)
+        config=ensure_ai_configuration()
+        config.allow_journal_context_local=True
+        config.save()
+        self.assertIn("Private reflection content",analyst_context(include_journal=True))
