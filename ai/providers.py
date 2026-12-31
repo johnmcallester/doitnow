@@ -46,7 +46,7 @@ def validate_provider_url(provider_type, base_url, resolve_dns=True):
                 addresses = [ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)]
             except OSError as exc:
                 raise ValueError("Provider hostname could not be resolved for SSRF validation.") from exc
-    if any(not address.is_global for address in addresses):
+    if not addresses or any(not address.is_global for address in addresses):
         raise ValueError("Provider URL resolves to a non-public address and is blocked by SSRF protection.")
 
 
