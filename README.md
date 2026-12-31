@@ -1,23 +1,22 @@
 # DO IT NOW
 
-A local-first personal execution and reflection system. DO IT NOW turns annual intentions into measurable work, supports private journaling, and will later use local AI as an analytical assistant.
+A local-first personal execution and reflection system. DO IT NOW turns annual intentions into measurable work, supports private journaling, and provides local AI analysis with explicit controls for remote providers.
 
-## Current status
+## Current implementation
 
-**Batch B — Identity + annual plans/goals (implementation in progress).**
+**Batches A–E are implemented on stacked feature branches; integration and final verification are pending.**
 
-The current implementation branch adds:
-- Django authentication with no public registration route.
-- Argon2id as the preferred password hasher and 12-character password validation.
-- Authenticated application routes and POST-based logout.
-- Annual plans with unique years and archive-with-history behaviour.
-- Six fixed goal categories.
-- Quantitative goals with baseline, target, current value, unit, and derived progress.
-- Qualitative goals with milestones and written evidence.
-- Supporting key results with weighted progress.
-- Updated charcoal-and-muted-gold workspace UI.
+- Django authentication, Argon2id password hashing, and private application routes.
+- Annual plans and six fixed goal categories; quantitative key results and qualitative milestones.
+- Append-only progress history and deterministic accountability events.
+- Daily/event-triggered journaling with preserved edit history.
+- Weekly, monthly, quarterly, and annual reviews with deterministic metrics and category visualization.
+- Persistent AI chat threads and streaming responses through local Ollama / Qwen3 4B.
+- AI Analyst context limited to goal, progress, and accountability data; journal content excluded.
+- Configurable OpenAI-compatible providers, encrypted API-key storage, connection tests, and selective fallback controls.
+- Fernet-encrypted PostgreSQL backup and explicit-confirmation restore management commands.
 
-The foundation and Batch B changes are on feature branches. Do not treat the batch as verified until CI passes and the local PostgreSQL migration/test workflow succeeds.
+Do not treat a batch as release-verified until its CI run, local PostgreSQL migration/test workflow, and required local Ollama/provider smoke tests pass. The pull requests are intentionally stacked; integrate them in dependency order.
 
 ## Technology
 
@@ -28,8 +27,9 @@ The foundation and Batch B changes are on feature branches. Do not treat the bat
 | Database | PostgreSQL 18.7 |
 | PostgreSQL driver | Psycopg 3.3.11 |
 | Frontend | Django templates, vanilla JavaScript, CSS |
-| Charts | Chart.js (planned) |
-| Local AI | Ollama / Qwen3 4B (planned) |
+| Charts | Chart.js |
+| Local AI | Ollama / Qwen3 4B |
+| Credential encryption | Fernet via cryptography |
 
 ## Quick start
 
@@ -41,6 +41,17 @@ See [Local development setup](docs/LOCAL_SETUP.md) for Fedora/Linux instructions
 4. Run `python manage.py migrate` and `python manage.py test`.
 5. Create the single local owner with `python manage.py createsuperuser`.
 6. Start Django on `127.0.0.1:8000`.
+
+## Encrypted database backups
+
+Configure a separate `DOITNOW_BACKUP_ENCRYPTION_KEY` in `.env`, then:
+
+```bash
+python manage.py backup_db backups/doitnow-$(date +%F-%H%M).dump.enc
+python manage.py restore_db backups/doitnow-YYYY-MM-DD-HHMM.dump.enc --confirm
+```
+
+Restore is destructive to matching database objects. Verify the target database and backup key before using `--confirm`. Keep the backup key in a protected offline location; encrypted backups cannot be recovered without it.
 
 ## Engineering principles
 
@@ -54,7 +65,7 @@ See [Local development setup](docs/LOCAL_SETUP.md) for Fedora/Linux instructions
 
 ## Agile delivery
 
-See [docs/SPRINTS.md](docs/SPRINTS.md), [docs/IMPLEMENTATION_BATCHES.md](docs/IMPLEMENTATION_BATCHES.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for acceptance criteria, grouped delivery, and the local security assumptions.
+See [docs/SPRINTS.md](docs/SPRINTS.md), [docs/IMPLEMENTATION_BATCHES.md](docs/IMPLEMENTATION_BATCHES.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for acceptance criteria, grouped delivery, and security assumptions.
 
 ## Local endpoints
 
