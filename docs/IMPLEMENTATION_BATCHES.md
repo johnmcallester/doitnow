@@ -59,3 +59,18 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - Failed model requests preserve the user's message for retry; logs do not include prompt or response bodies.
 - Automated tests cover review period boundaries, snapshot calculations, reflection preservation, ownership, journal-context exclusion, and chat streaming.
 - Local Ollama smoke testing is required; CI mocks the model stream and does not require a running model.
+
+
+## Batch E acceptance gate — Sprint 7
+
+- Multiple provider configurations store provider name/type, base URL, model, enabled state, and declared streaming capability.
+- API keys are encrypted with Fernet using a dedicated key supplied outside PostgreSQL; the UI never returns plaintext keys. Replacement and explicit removal are supported.
+- The initial local Ollama provider is created automatically and restricted to loopback HTTP.
+- OpenAI-compatible remote endpoints require HTTPS, reject embedded credentials/query/fragment, resolve only to public IP addresses, and cannot redirect requests to another host.
+- Provider connection tests query model availability; unsupported streaming capability is surfaced rather than assumed.
+- Primary and fallback providers must differ. Provider selection and cloud-fallback enable/disable actions require authenticated POST requests.
+- General chat and goal analysis may automatically use a configured remote fallback only when cloud fallback is enabled.
+- Journal analysis, personal assessments, and periodic reviews require explicit approval before a remote fallback. Journal content is never included in general chat or goal analysis.
+- Provider changes/fallback events are logged as metadata only; prompts, responses, and API keys are excluded from logs.
+- Tests cover credential encryption, endpoint policy, ownership, fallback disabled/enabled behavior, and explicit approval requirements.
+- Encrypted backup/restore and final release security review remain a local operational acceptance step before release.
