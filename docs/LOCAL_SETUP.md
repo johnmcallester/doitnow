@@ -7,7 +7,7 @@ This guide targets Fedora/Linux, Python 3.14, and PostgreSQL 18.7.
 ```bash
 git clone https://github.com/johnmcallester/doitnow.git
 cd doitnow
-git checkout feature/identity-and-goals
+git checkout feature/reviews-local-ai
 ```
 
 ## 2. Create an isolated Python environment
@@ -90,7 +90,20 @@ Check database readiness at http://127.0.0.1:8000/healthz/. A healthy response i
 
 The health endpoint intentionally does not return credentials, hostnames, exception messages, or other connection details.
 
-## 7. Git safety checks
+## 7. Local AI (Sprint 6)
+
+The AI features use your local Ollama service. Ensure Ollama is reachable from the host at `http://127.0.0.1:11434` and that the configured model is installed:
+
+```bash
+ollama list
+ollama pull qwen3:4b
+```
+
+The defaults are `DOITNOW_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1` and `DOITNOW_OLLAMA_MODEL=qwen3:4b`. Override them in `.env` if your local Ollama host mapping differs. The initial adapter deliberately accepts loopback URLs only; remote providers and selective fallback are Sprint 7 work.
+
+AI Chat sends the current thread's messages to local Ollama. AI Analyst sends goal metadata, recent progress notes, and unresolved accountability events. Neither feature attaches journal entries. No cloud fallback is implemented in this sprint.
+
+## 8. Git safety checks
 
 Before committing:
 
