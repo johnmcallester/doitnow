@@ -42,3 +42,9 @@ class LocalAITests(TestCase):
         self.assertEqual(malformed.status_code,400)
     def test_non_loopback_provider_is_rejected(self):
         with self.assertRaises(ValueError): validate_provider_url(Provider.ProviderType.OLLAMA,"http://10.0.0.5:11434/v1")
+
+    def test_conversation_creation_requires_post(self):
+        self.assertEqual(self.client.get(reverse("ai_conversation_create")).status_code,405)
+        response=self.client.post(reverse("ai_conversation_create"))
+        self.assertEqual(response.status_code,302)
+        self.assertEqual(Conversation.objects.filter(owner=self.user).count(),1)
