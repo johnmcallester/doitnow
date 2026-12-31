@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Overview · DO IT NOW{% endblock %}
+
+{% block content %}
+<section class="welcome-block">
+    <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL EXECUTION SYSTEM</div>
+    <h1>Make this year <span>deliberate.</span></h1>
+    <p class="welcome-copy">A private space to turn intentions into action, measure what matters, and reflect with honesty.</p>
+</section>
+
+<section class="year-panel">
+    <div class="year-panel-main">
+        <div class="section-kicker">CURRENT PLANNING YEAR</div>
+        <div class="year-value">{{ current_year }}</div>
+        <p>Your next chapter starts with a clear plan.</p>
+    </div>
+    <div class="year-panel-side">
+        <span class="panel-index">01 <i>/ 08</i></span>
+        <span class="panel-line"></span>
+        <span class="panel-status"><span class="status-dot"></span> FOUNDATION SPRINT</span>
+        <span class="panel-caption">Building the system before filling it with goals.</span>
+    </div>
+    <div class="panel-watermark" aria-hidden="true">D</div>
+</section>
+
+<section class="section-heading">
+    <div>
+        <div class="section-kicker">THE SYSTEM</div>
+        <h2>Built around execution.</h2>
+    </div>
+    <span class="section-note">CAPABILITIES UNLOCK AS THEY ARE BUILT</span>
+</section>
+
+<section class="feature-grid" aria-label="Application capabilities">
+    <article class="feature-card feature-card-active">
+        <div class="feature-top"><span class="feature-number">01</span><span class="feature-state">IN PROGRESS</span></div>
+        <div class="feature-icon">⌁</div>
+        <h3>Plan with intent</h3>
+        <p>Define annual outcomes across the areas of life that matter.</p>
+        <span class="feature-meta">ANNUAL PLANS · GOALS</span>
+    </article>
+    <article class="feature-card">
+        <div class="feature-top"><span class="feature-number">02</span><span class="feature-state">UPCOMING</span></div>
+        <div class="feature-icon">↗</div>
+        <h3>Track the work</h3>
+        <p>Record progress, recognize stagnation, and confront missed commitments.</p>
+        <span class="feature-meta">PROGRESS · ACCOUNTABILITY</span>
+    </article>
+    <article class="feature-card">
+        <div class="feature-top"><span class="feature-number">03</span><span class="feature-state">UPCOMING</span></div>
+        <div class="feature-icon">▤</div>
+        <h3>Reflect honestly</h3>
+        <p>Capture daily experiences and the moments that change your direction.</p>
+        <span class="feature-meta">JOURNAL · REVIEWS</span>
+    </article>
+    <article class="feature-card">
+        <div class="feature-top"><span class="feature-number">04</span><span class="feature-state">UPCOMING</span></div>
+        <div class="feature-icon">⌘</div>
+        <h3>Think with context</h3>
+        <p>Use local AI to examine patterns without surrendering control of your data.</p>
+        <span class="feature-meta">LOCAL AI · PRIVATE CONTEXT</span>
+    </article>
+</section>
+
+<section class="foundation-note">
+    <span class="note-mark">i</span>
+    <div>
+        <strong>Foundation sprint is in progress.</strong>
+        <p>Planning and tracking features are intentionally not active yet. First, we verify the application, database, and development workflow.</p>
+    </div>
+</section>
+{% endblock %}
