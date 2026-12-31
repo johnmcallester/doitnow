@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -64,6 +64,20 @@ class Goal(models.Model):
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            previous_status = None
+            if self.pk:
+                previous_status = Goal.objects.filter(pk=self.pk).values_list("status", flat=True).first()
+            super().save(*args, **kwargs)
+            if previous_status != self.status:
+                GoalStatusHistory.objects.create(
+                    goal=self,
+                    from_status=previous_status or "",
+                    to_status=self.status,
+                    changed_at=self.updated_at if previous_status else self.created_at,
+                )
 
     @property
     def progress_percent(self):
@@ -129,3 +143,16 @@ class Milestone(models.Model):
         elif not self.is_completed:
             self.completed_at = None
         super().save(*args, **kwargs)
+
+
+class GoalStatusHistory(models.Model):
+    goal = models.ForeignKey(Goal, on_delete=models.CASCADE, related_name="status_history")
+    from_status = models.CharField(max_length=12, blank=True)
+    to_status = models.CharField(max_length=12)
+    changed_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["changed_at", "id"]
+
+    def __str__(self):
+        return f"{self.goal.title}: {self.from_status or 'created'} → {self.to_status}"
