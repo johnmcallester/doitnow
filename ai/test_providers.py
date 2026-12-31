@@ -99,3 +99,15 @@ class ProviderSettingsTests(TestCase):
         next(stream)
         with self.assertRaisesRegex(RuntimeError,"explicit approval"):
             next(stream)
+
+    def test_clearing_fallback_also_disables_cloud_fallback(self):
+        config=ensure_ai_configuration()
+        fallback=Provider.objects.create(name="Remote clear",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+        config.fallback_provider=fallback
+        config.cloud_fallback_enabled=True
+        config.save()
+        response=self.client.post(reverse("ai_provider_clear_fallback"))
+        self.assertEqual(response.status_code,302)
+        config.refresh_from_db()
+        self.assertIsNone(config.fallback_provider)
+        self.assertFalse(config.cloud_fallback_enabled)
