@@ -59,7 +59,7 @@ Generate a Django secret key:
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Edit `.env` and replace the Django secret and PostgreSQL password. Django loads this file automatically through python-dotenv when it starts. You do not need to run `source .env`; shell exporting is optional.
+Edit `.env` and replace the Django secret and PostgreSQL password. If you plan to store provider API keys or create backups, also replace the credential and backup encryption placeholders with two separately generated Fernet keys (the dedicated steps below explain this). Django loads this file automatically through python-dotenv when it starts. You do not need to run `source .env`; shell exporting is optional.
 
 The loader does not override environment variables already supplied by the operating system, CI, or a service manager. Keep `.env` out of version control.
 
@@ -103,7 +103,18 @@ The defaults are `DOITNOW_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1` and `DOITNO
 
 AI Chat sends the current thread's messages to local Ollama. AI Analyst sends goal metadata, recent progress notes, and unresolved accountability events. Neither feature attaches journal entries. No cloud fallback is implemented in this sprint.
 
-## 8. Git safety checks
+## 8. Dependency audit
+
+Run the same dependency vulnerability check used by CI:
+
+```bash
+python -m pip install pip-audit
+pip-audit -r requirements.txt
+```
+
+Review and resolve reported advisories before upgrading or releasing the application.
+
+## 9. Git safety checks
 
 Before committing:
 
@@ -127,7 +138,7 @@ Read [THREAT_MODEL.md](THREAT_MODEL.md) before storing sensitive information.
 - Run the PostgreSQL CI workflow and local migration/test smoke checks before considering the batch verified.
 
 
-## 9. Provider settings and credential encryption (Sprint 7)
+## 10. Provider settings and credential encryption (Sprint 7)
 
 Generate a dedicated Fernet key and place it in your private `.env` file. Do not reuse the Django secret key:
 
@@ -142,7 +153,7 @@ Open **AI Settings** in the application to add an OpenAI-compatible provider, se
 Remote provider endpoints must use HTTPS and resolve only to public IP addresses. Provider redirects are rejected. These controls reduce SSRF risk but do not make arbitrary endpoints risk-free; configure only providers you trust.
 
 
-## 10. Encrypted PostgreSQL backup and restore
+## 11. Encrypted PostgreSQL backup and restore
 
 Generate a separate Fernet key for backups and set `DOITNOW_BACKUP_ENCRYPTION_KEY` in `.env`. Do not reuse the provider credential key. Keep both keys in a protected offline location.
 
