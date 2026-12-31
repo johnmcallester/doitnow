@@ -6,18 +6,20 @@ This threat model covers the single-user Django application running on the devel
 
 ## Assets
 
-- Annual plans, goals, progress measures, milestones, and later journal entries.
+- Annual plans, goals, progress measures, milestones, journal entries, and written reviews.
 - Authentication credentials and Django session identifiers.
 - PostgreSQL database contents and credentials.
-- Django `SECRET_KEY`, environment configuration, and future provider API keys.
-- Backups and exported data.
+- Django `SECRET_KEY`, environment configuration, provider API keys, and encryption keys.
+- Encrypted database backups and exported data.
+- LLM prompts, responses, and the selected provider's processing context.
 
 ## Trust boundaries
 
 1. Browser ↔ Django HTTP endpoint on loopback.
 2. Django process ↔ PostgreSQL TCP listener on loopback.
-3. Application process ↔ local filesystem (`.env`, source, backups).
-4. Future Django process ↔ Ollama or explicitly configured LLM providers.
+3. Django process ↔ local Ollama endpoint.
+4. Django process ↔ explicitly configured OpenAI-compatible remote provider.
+5. Application process ↔ local filesystem (`.env`, source, encrypted backups).
 
 ## Threats and controls
 
@@ -31,19 +33,28 @@ This threat model covers the single-user Django application running on the devel
 | SQL injection / malformed input | Data disclosure or corruption | Django ORM and form validation; do not build SQL from untrusted strings |
 | Local malware or another local OS account | Read/modify database, source, secrets, or backups | Restrict OS account and file permissions; keep `.env` mode 0600; use a least-privilege PostgreSQL role |
 | Accidental secret or personal-data commit | Credential compromise or privacy breach | `.gitignore`; placeholders only in `.env.example`; inspect staged files before commit |
-| Loss or corruption of local storage | Loss of annual-plan and journal history | Backups are planned for release hardening; protect and encrypt backups when implemented |
+| Provider API key exposed in database or browser | Unauthorized use of a paid provider account | Fernet encryption at rest with a dedicated key outside PostgreSQL; password-style write-only form; never log or return plaintext keys |
+| Malicious or misconfigured provider URL (SSRF) | Requests to local services or private network resources | Ollama restricted to loopback; remote providers require HTTPS and public DNS/IP addresses; redirects and ambient proxies disabled; validate before requests |
+| Remote fallback receives restricted personal context | Privacy breach or unintended third-party processing | Cloud fallback disabled by default; general chat/goal analysis only auto-fallback when explicitly enabled; journal analysis, personal assessments, and periodic reviews require explicit approval; journal excluded from general chat and analyst context |
+| Provider failure mid-stream | Duplicate or mixed responses | Fallback is attempted only before any response token is emitted; after partial output, preserve the request and require retry |
+| Loss or corruption of local storage | Loss of annual-plan and journal history | `backup_db` creates Fernet-encrypted PostgreSQL custom-format backups; store the separate backup key securely and test restores |
+| Loss or compromise of encryption keys | Provider credentials or backups become unrecoverable/exposed | Keep credential and backup keys separate from the database; keep protected offline copies; key rotation requires re-entering provider keys and recreating backups |
 
 ## Residual risks
 
 - A user with root access, access to the logged-in OS account, or malware running as that user can read application files, inspect process memory, access the database, or capture browser sessions.
 - Localhost is a network exposure control, not a complete security boundary.
+- DNS validation reduces SSRF exposure but cannot eliminate all DNS rebinding or compromised-provider risks; configure only trusted endpoints.
+- Remote providers receive the prompts and context explicitly sent to them. Review their retention and data-processing terms before enabling cloud fallback.
+- Chart.js is currently loaded from a public CDN for review charts; the chart receives aggregate category counts, not journal text. A fully offline deployment should vendor this static library locally.
 - The Django development server is not a production server and should not be exposed to a network.
-- Login throttling, encrypted backups, and remote-provider SSRF controls are not part of this batch; they must be addressed before broader exposure or provider integration.
+- Login throttling, a production-grade service runner, and a formal key-rotation workflow remain outside the current sprint scope.
 
 ## Operational rules
 
 - Keep the workstation account protected and disk encryption enabled where available.
 - Keep `.env` readable only by the application owner.
 - Use a dedicated PostgreSQL role; never run Django as the PostgreSQL superuser.
-- Do not store sensitive journal entries until the journaling sprint and its privacy tests are complete.
-- Do not send personal context to a remote model without explicit approval under the selective fallback policy.
+- Never commit journal entries, review reflections, provider keys, encryption keys, or backups.
+- Run and periodically test encrypted backups; a backup that has never been restored is not a verified backup.
+- Do not send journal or other restricted personal context to a remote model without explicit approval under the selective fallback policy.
