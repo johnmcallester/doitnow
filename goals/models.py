@@ -68,6 +68,11 @@ class Goal(models.Model):
     @property
     def progress_percent(self):
         if self.goal_type == self.GoalType.QUANTITATIVE:
+            key_results = list(self.key_results.all())
+            if key_results:
+                total_weight = sum(item.weight for item in key_results)
+                weighted = sum(Decimal(item.progress_percent) * item.weight for item in key_results)
+                return int(weighted / total_weight) if total_weight else 0
             if self.baseline is None or self.target is None or self.current_value is None or self.target == self.baseline:
                 return 0
             if self.target > self.baseline:
