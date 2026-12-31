@@ -31,6 +31,8 @@ def _endpoint():
         raise ValueError("The initial local AI adapter only permits an HTTP loopback Ollama endpoint.")
     if parsed.path not in {"", "/v1"} or parsed.query or parsed.fragment:
         raise ValueError("Configure the Ollama base URL as http://127.0.0.1:11434/v1.")
+    if parsed.path == "":
+        base += "/v1"
     return base + "/chat/completions"
 
 
