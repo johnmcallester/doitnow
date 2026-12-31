@@ -199,3 +199,81 @@ h1 span { color: var(--gold-bright); font-style: italic; }
     .year-panel-side { min-width: 125px; }
     .panel-status { font-size: 7px; }
 }
+
+
+/* Batch B: identity, plans, and goal workflows */
+.form-page { max-width: 900px; }
+.form-page.narrow { max-width: 520px; }
+.page-heading { max-width: 760px; margin-bottom: 30px; }
+.page-heading h1, .form-page h1 { margin: 18px 0 10px; font-family: Georgia, serif; font-size: clamp(34px, 4vw, 49px); font-weight: 400; letter-spacing: -.04em; }
+.page-heading h1 span, .form-page h1 span { color: var(--gold-bright); font-style: italic; }
+.panel { padding: 22px; border: 1px solid var(--border); background: rgba(23, 25, 26, .82); }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+.panel-heading h2 { margin: 6px 0 0; font-family: Georgia, serif; font-size: 22px; font-weight: 400; }
+.content-grid { display: grid; gap: 15px; }
+.two-column { grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr); }
+.list-row, .metric-line, .milestone-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border-soft); }
+.list-row strong, .milestone-row strong { font-size: 12px; }
+.list-row p, .milestone-row p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.row-actions, .form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.text-link { color: var(--gold-bright); font-size: 11px; }
+.text-button { padding: 0; border: 0; background: transparent; color: var(--gold-bright); font: inherit; font-size: 10px; cursor: pointer; }
+.status-tag, .category-tag { display: inline-flex; align-items: center; padding: 5px 7px; border: 1px solid var(--border); color: #a7a69d; font-size: 8px; letter-spacing: .08em; }
+.category-tag { border-color: rgba(185,154,90,.24); color: var(--gold-bright); }
+.panel-form { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+.panel-form label, .inline-form label { color: #b7b6ae; font-size: 10px; }
+.form-control { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid #343838; border-radius: 0; outline: none; background: #121415; color: var(--text); font: inherit; font-size: 12px; }
+.form-control:focus { border-color: var(--gold-dim); box-shadow: 0 0 0 2px rgba(185,154,90,.08); }
+textarea.form-control { min-height: 78px; resize: vertical; }
+.form-control option { background: #17191a; }
+.panel-form ul.errorlist { margin: 0; padding-left: 17px; color: #d38b7f; font-size: 10px; }
+.button-primary, .button-secondary { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--gold-dim); background: rgba(185,154,90,.12); color: var(--gold-bright); font: inherit; font-size: 10px; cursor: pointer; }
+.button-secondary { border-color: var(--border); background: transparent; color: #b8b8b0; }
+.form-footnote, .empty-state { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+.inline-form { display: flex; align-items: center; gap: 10px; }
+.inline-form .form-control { width: auto; min-width: 210px; }
+.goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.goal-card { display: block; padding: 18px; border: 1px solid var(--border); background: rgba(23,25,26,.78); transition: border-color .16s ease, transform .16s ease; }
+.goal-card:hover { border-color: rgba(185,154,90,.45); transform: translateY(-2px); }
+.goal-card-top, .goal-card-foot, .summary-top, .summary-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.goal-card h2 { margin: 15px 0 7px; font-family: Georgia, serif; font-size: 20px; font-weight: 400; }
+.goal-card p { min-height: 34px; margin: 0 0 16px; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.progress-track { height: 4px; overflow: hidden; background: #303333; }
+.progress-track span { display: block; height: 100%; background: var(--gold); }
+.goal-card-foot { margin-top: 9px; color: #85877f; font-size: 9px; }
+.goal-summary { max-width: 760px; margin-bottom: 15px; }
+.progress-large { margin: 16px 0 10px; color: var(--gold-bright); font-family: Georgia, serif; font-size: 58px; line-height: 1; }
+.progress-large small { font-size: 20px; }
+.goal-summary > p, .prose { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.summary-meta { justify-content: flex-start; gap: 22px; margin: 15px 0; color: #999a92; font-size: 10px; }
+.detail-sections { margin-top: 15px; }
+.metric-line { font-size: 10px; color: var(--muted); }
+.metric-line strong { color: #d5d2c8; font-size: 11px; }
+.subheading { margin-top: 25px; }
+.compact-form { padding-top: 15px; border-top: 1px solid var(--border-soft); }
+.compact-form h3 { margin: 0 0 5px; font-size: 11px; font-weight: 600; }
+.milestone-row { align-items: flex-start; }
+.evidence-text { color: var(--gold-bright); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 25px; }
+.field-wrap { display: flex; flex-direction: column; gap: 7px; }
+.span-two { grid-column: 1 / -1; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 20px; }
+.stat-card { display: flex; flex-direction: column; gap: 7px; padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+.stat-card strong { color: var(--gold-bright); font-family: Georgia, serif; font-size: 30px; font-weight: 400; }
+.stat-card small { color: var(--muted); font-size: 9px; }
+.user-session { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; color: #a8aaa3; font-size: 10px; }
+.message-stack { padding: 12px 48px 0; }
+.message { padding: 10px 13px; border: 1px solid var(--border); color: #c9c7bd; font-size: 10px; }
+.message.success { border-color: rgba(139,175,145,.3); }
+.message.error { border-color: rgba(211,139,127,.35); }
+@media (max-width: 850px) { .two-column { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+    .goal-grid, .form-grid { grid-template-columns: 1fr; }
+    .span-two { grid-column: auto; }
+    .toolbar, .inline-form { align-items: stretch; flex-direction: column; }
+    .inline-form .form-control { width: 100%; }
+    .stat-grid { gap: 7px; }
+    .stat-card { padding: 11px; }
+    .message-stack { padding: 10px 19px 0; }
+}
