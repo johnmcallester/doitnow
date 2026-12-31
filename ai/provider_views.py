@@ -76,7 +76,7 @@ def provider_test(request, pk):
     provider = get_object_or_404(Provider, pk=pk)
     result = test_provider_connection(provider)
     if result["ok"]:
-        messages.success(request, f"Connection successful. {len(result['models'])} model identifiers returned.")
+        messages.success(request, f"Connection successful. {len(result['models'])} model identifiers returned; configured model available: {result.get('model_available', False)}.")
     else:
         messages.error(request, result["error"])
     return redirect("ai_provider_settings")
