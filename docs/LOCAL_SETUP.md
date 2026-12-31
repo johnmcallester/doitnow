@@ -172,3 +172,6 @@ python manage.py restore_db backups/doitnow-YYYY-MM-DD-HHMM.dump.enc --confirm
 ```
 
 The commands use PostgreSQL `pg_dump`/`pg_restore`; keep the PostgreSQL client tools compatible with the server version. Test a restore periodically in a disposable database. A successful backup command alone does not prove recoverability.
+
+
+Journal analysis is opt-in. In **AI Settings**, enable the local journal-context permission before the AI Analyst can retrieve the 10 most recent entries. Then select journal context on an individual analysis request. If the selected primary or fallback provider is remote, the separate per-request remote approval must also be checked. General AI Chat never receives journal entries.
