@@ -54,7 +54,7 @@ See [Local development setup](docs/LOCAL_SETUP.md) for Fedora/Linux instructions
 
 ## Agile delivery
 
-See [docs/SPRINTS.md](docs/SPRINTS.md) and [docs/IMPLEMENTATION_BATCHES.md](docs/IMPLEMENTATION_BATCHES.md) for sprint acceptance criteria and the grouped delivery plan.
+See [docs/SPRINTS.md](docs/SPRINTS.md), [docs/IMPLEMENTATION_BATCHES.md](docs/IMPLEMENTATION_BATCHES.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for acceptance criteria, grouped delivery, and the local security assumptions.
 
 ## Local endpoints
 
