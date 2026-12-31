@@ -49,9 +49,9 @@ def build_snapshot(*, start, end):
 def create_review(*, owner, period, reference=None):
     start, end = period_window(period, reference)
     snapshot = build_snapshot(start=start, end=end)
-    review, created = Review.objects.update_or_create(
+    review, created = Review.objects.get_or_create(
         owner=owner, period=period, start_date=start, end_date=end,
-        defaults={"snapshot": snapshot} if not Review.objects.filter(owner=owner, period=period, start_date=start, end_date=end).exists() else {},
+        defaults={"snapshot": snapshot},
     )
     if not created:
         # Preserve the user's reflection and commitments; refresh only the deterministic snapshot.
