@@ -131,3 +131,15 @@ class ProviderSettingsTests(TestCase):
         config.allow_journal_context_local=True
         config.save()
         self.assertIn("Private reflection content",analyst_context(include_journal=True))
+
+    @patch("ai.providers._provider_stream")
+    def test_sensitive_remote_fallback_runs_only_after_approval(self, provider_stream):
+        config=ensure_ai_configuration()
+        fallback=Provider.objects.create(name="Approved remote",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+        config.fallback_provider=fallback
+        config.cloud_fallback_enabled=True
+        config.save()
+        provider_stream.side_effect=[RuntimeError("primary unavailable"),iter(["approved remote result"])]
+        events=list(stream_chat([{"role":"user","content":"selected journal context"}],operation="journal_analysis",approval_granted=True))
+        self.assertTrue(any(event.get("fallback") and event.get("remote") for event in events))
+        self.assertIn({"token":"approved remote result"},events)
