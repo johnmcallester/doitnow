@@ -36,7 +36,9 @@ def conversation_stream(request, pk):
         body = json.loads(request.body or "{}")
     except ValueError:
         return JsonResponse({"error": "Invalid request body."}, status=400)
-    prompt = str(body.get("message", "")).strip()
+    if not isinstance(body, dict) or not isinstance(body.get("message"), str):
+        return JsonResponse({"error": "A string message is required."}, status=400)
+    prompt = body["message"].strip()
     if not prompt or len(prompt) > 12000:
         return JsonResponse({"error": "Message must contain 1–12,000 characters."}, status=400)
     user_message = ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.USER, content=prompt)
@@ -85,7 +87,9 @@ def analyst_stream(request):
         body = json.loads(request.body or "{}")
     except ValueError:
         return JsonResponse({"error": "Invalid request body."}, status=400)
-    prompt = str(body.get("message", "")).strip()
+    if not isinstance(body, dict) or not isinstance(body.get("message"), str):
+        return JsonResponse({"error": "A string question is required."}, status=400)
+    prompt = body["message"].strip()
     if not prompt or len(prompt) > 8000:
         return JsonResponse({"error": "Question must contain 1–8,000 characters."}, status=400)
     context = analyst_context()
