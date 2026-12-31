@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from django.db.models import Count
-from goals.models import Goal
+from goals.models import Goal, GoalStatusHistory
 from execution.models import AccountabilityEvent, JournalEntry, ProgressRecord
 from .models import Review
 
@@ -26,15 +26,32 @@ def period_window(period, reference=None):
 
 
 def build_snapshot(*, start, end):
-    goals = Goal.objects.filter(plan__year__gte=start.year, plan__year__lte=end.year).select_related("plan")
-    goal_ids = list(goals.values_list("id", flat=True))
-    total = goals.count()
-    completed = goals.filter(status=Goal.Status.COMPLETED).count()
-    active = goals.filter(status=Goal.Status.ACTIVE).count()
+    # Include only goals that existed by the review period's final date.
+    goals = list(Goal.objects.filter(
+        plan__year__gte=start.year, plan__year__lte=end.year,
+        created_at__date__lte=end,
+    ).select_related("plan"))
+    goal_ids = [goal.pk for goal in goals]
+    status_by_goal = {}
+    history = GoalStatusHistory.objects.filter(
+        goal_id__in=goal_ids, changed_at__date__lte=end,
+    ).order_by("goal_id", "-changed_at", "-id")
+    for event in history:
+        status_by_goal.setdefault(event.goal_id, event.to_status)
+    status_counts = {}
+    for goal in goals:
+        status = status_by_goal.get(goal.pk, Goal.Status.ACTIVE)
+        status_counts[status] = status_counts.get(status, 0) + 1
+    total = len(goals)
+    completed = status_counts.get(Goal.Status.COMPLETED, 0)
+    active = status_counts.get(Goal.Status.ACTIVE, 0)
     progress = ProgressRecord.objects.filter(goal_id__in=goal_ids, recorded_at__date__gte=start, recorded_at__date__lte=end)
     events = AccountabilityEvent.objects.filter(goal_id__in=goal_ids, detected_at__date__gte=start, detected_at__date__lte=end)
     journal_count = JournalEntry.objects.filter(entry_date__gte=start, entry_date__lte=end).count()
-    category_counts = list(goals.values("category").annotate(total=Count("id")).order_by("category"))
+    category_totals = {}
+    for goal in goals:
+        category_totals[goal.category] = category_totals.get(goal.category, 0) + 1
+    category_counts = [{"category": key, "total": value} for key, value in sorted(category_totals.items())]
     return {
         "start": start.isoformat(), "end": end.isoformat(),
         "goal_count": total, "active_goals": active, "completed_goals": completed,
@@ -42,7 +59,7 @@ def build_snapshot(*, start, end):
         "progress_updates": progress.count(), "accountability_events": events.count(),
         "journal_entries": journal_count,
         "category_counts": category_counts,
-        "goal_status": [{"status": row["status"], "count": row["count"]} for row in goals.values("status").annotate(count=Count("id")).order_by("status")],
+        "goal_status": [{"status": key, "count": value} for key, value in sorted(status_counts.items())],
     }
 
 
