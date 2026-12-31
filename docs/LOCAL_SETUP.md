@@ -7,7 +7,7 @@ This guide targets Fedora/Linux, Python 3.14, and PostgreSQL 18.7.
 ```bash
 git clone https://github.com/johnmcallester/doitnow.git
 cd doitnow
-git checkout feature/project-foundation
+git checkout feature/identity-and-goals
 ```
 
 ## 2. Create an isolated Python environment
@@ -38,18 +38,19 @@ CREATE DATABASE doitnow OWNER doitnow_app;
 \q
 ```
 
-The application must not connect as the PostgreSQL superuser. Keep the database password private.
+The application must not connect as the PostgreSQL superuser. Keep the database password private. If the role/database already exist, do not recreate them; reset the role password if needed and update the local `.env`.
 
-Check connectivity:
+Test TCP password authentication (this is the same transport Django uses):
 
 ```bash
-pg_isready -h 127.0.0.1 -p 5432
+psql -h 127.0.0.1 -p 5432 -U doitnow_app -d doitnow
 ```
 
 ## 4. Configure environment variables
 
 ```bash
 cp .env.example .env
+chmod 600 .env
 ```
 
 Generate a Django secret key:
@@ -58,20 +59,28 @@ Generate a Django secret key:
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Edit `.env` and replace both placeholder secrets. Django loads this file automatically when it starts.
+Edit `.env` and replace the Django secret and PostgreSQL password. Django loads this file automatically through python-dotenv when it starts. You do not need to run `source .env`; shell exporting is optional.
 
 The loader does not override environment variables already supplied by the operating system, CI, or a service manager. Keep `.env` out of version control.
 
-## 5. Apply migrations and start the application
+## 5. Apply migrations and create the owner account
 
 ```bash
 python manage.py check
 python manage.py migrate
 python manage.py test
+python manage.py createsuperuser
+```
+
+Use a unique username and a strong password of at least 12 characters. Public self-registration is intentionally disabled; this is a single-user local application.
+
+## 6. Start the application
+
+```bash
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000. The development server binds to loopback; it is not exposed to the LAN.
+Open http://127.0.0.1:8000 and sign in with the owner account. The development server binds to loopback; it is not exposed to the LAN.
 
 Check database readiness at http://127.0.0.1:8000/healthz/. A healthy response is:
 
@@ -81,7 +90,7 @@ Check database readiness at http://127.0.0.1:8000/healthz/. A healthy response i
 
 The health endpoint intentionally does not return credentials, hostnames, exception messages, or other connection details.
 
-## 6. Git safety checks
+## 7. Git safety checks
 
 Before committing:
 
@@ -93,9 +102,11 @@ git check-ignore backups/example.dump
 
 Never commit `.env`, database backups/dumps, personal journal data, or real credentials. The committed `.env.example` contains placeholders only.
 
-## Notes
+## Security notes
 
 - PostgreSQL is the only configured database backend. There is no SQLite fallback.
-- The initial UI is a foundation placeholder; goals, journaling, reviews, and AI are introduced in later sprints.
-- Authentication and production hardening are Sprint 1 work. Do not expose this development build to a network or use it for sensitive entries yet.
-- Run the CI workflow against PostgreSQL before considering Sprint 0 complete.
+- Argon2id is the preferred password hasher; Django's password validators enforce a 12-character minimum for password-setting flows.
+- There is no public registration endpoint. Create the local owner through `createsuperuser`.
+- The application is intended for one trusted local OS account. Loopback binding does not protect the database or files from another local user with sufficient permissions, malware, or a compromised OS account.
+- Do not expose this development server to a network.
+- Run the PostgreSQL CI workflow and local migration/test smoke checks before considering the batch verified.
