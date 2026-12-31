@@ -17,7 +17,7 @@ def review_create(request):
     if request.method == "POST":
         form = ReviewCreateForm(request.POST)
         if form.is_valid():
-            review, created = create_review(owner=request.user, period=form.cleaned_data["period"], reference=timezone.localdate())
+            review, created = create_review(owner=request.user, period=form.cleaned_data["period"], reference=form.cleaned_data["reference_date"])
             messages.success(request, "Review generated." if created else "Review metrics refreshed; your written reflections were preserved.")
             return redirect("review_detail", pk=review.pk)
     return redirect("review_list")
