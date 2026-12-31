@@ -21,6 +21,10 @@ SENSITIVE_OPERATIONS = {"journal_analysis", "personal_assessment", "periodic_rev
 AUTO_FALLBACK_OPERATIONS = {"general_chat", "goal_analysis"}
 
 
+def operation_requires_approval(operation, fallback_provider):
+    return operation in SENSITIVE_OPERATIONS and fallback_provider.provider_type != Provider.ProviderType.OLLAMA
+
+
 def validate_provider_url(provider_type, base_url, resolve_dns=True):
     parsed = urlsplit(base_url.strip().rstrip("/"))
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
@@ -81,13 +85,15 @@ def test_provider_connection(provider):
         with _open_without_redirects(request, timeout=10) as response:
             payload = json.loads(response.read(1024 * 1024).decode("utf-8"))
         models = [item.get("id") for item in payload.get("data", []) if item.get("id")]
-        return {"ok": True, "models": models[:50]}
+        return {"ok": True, "models": models[:50], "model_available": provider.model in models}
     except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
         logger.warning("LLM provider connection test failed. provider_id=%s error_type=%s", provider.pk, type(exc).__name__)
         return {"ok": False, "models": [], "error": "Connection failed. Check the endpoint, credentials, model service, and network policy."}
 
 
 def _provider_stream(provider, messages):
+    if not provider.supports_streaming:
+        raise RuntimeError("The selected provider does not support streaming responses.")
     validate_provider_url(provider.provider_type, provider.base_url)
     base = provider.base_url.rstrip("/")
     if not base.endswith("/v1"):
@@ -126,6 +132,7 @@ def stream_chat(messages, *, operation="general_chat", approval_granted=False):
             yield {"token": token}
         return
     except RuntimeError:
+        logger.warning("LLM primary provider failed. operation=%s primary_id=%s", operation, primary.pk)
         if emitted:
             raise RuntimeError("The primary provider stream was interrupted. Retry the request; automatic fallback was not attempted after partial output.")
     fallback = configuration.fallback_provider
