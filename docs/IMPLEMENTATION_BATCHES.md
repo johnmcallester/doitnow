@@ -47,7 +47,9 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - Completion rates and counts are deterministic and handle empty periods.
 - Review records are owner-scoped. Refreshing metrics does not overwrite written reflections or commitments.
 - Historical reviews remain available and do not mutate annual plan/goal history.
-- Charts render from aggregate category counts only.
+- Historical review windows can be generated from a selected reference date; future dates are rejected.
+- Every review compares deterministic metrics with the immediately preceding calendar period, even if that prior review was not saved.
+- Charts render from aggregate category counts only; the current Chart.js bundle is loaded from a pinned public CDN URL.
 
 ### Sprint 6 — Local AI analyst and chat
 - Ollama OpenAI-compatible chat-completions adapter defaults to `http://127.0.0.1:11434/v1` and `qwen3:4b`; both are environment-configurable.
