@@ -33,9 +33,10 @@ def detect_accountability_events(*, today=None, stagnation_days=14):
         if goal.goal_type == Goal.GoalType.QUANTITATIVE:
             last = goal.progress_records.order_by("-recorded_at").first()
             anchor_dt = last.recorded_at if last else goal.created_at
-            anchor = timezone.localtime(anchor_dt).date()
-            if (today - anchor).days >= stagnation_days:
-                key = f"goal:{goal.pk}:stagnation:{anchor.isoformat()}"
+            local_anchor = timezone.localtime(anchor_dt)
+            anchor_date = local_anchor.date()
+            if (today - anchor_date).days >= stagnation_days:
+                key = f"goal:{goal.pk}:stagnation:{local_anchor.isoformat()}"
                 event = _create_event(key, goal, AccountabilityEvent.Kind.STAGNATION,
                     f"No recent progress: {goal.title}", f"No quantitative progress has been recorded for at least {stagnation_days} days. Record a truthful update or revise the execution approach.")
                 if event:
