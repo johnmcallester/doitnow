@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 
@@ -27,6 +27,13 @@ class FoundationAndIdentityTests(TestCase):
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("login"))
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_post_requires_csrf_token(self):
+        user = get_user_model().objects.create_user(username="csrfowner", password="A-long-unique-password-2027")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(user)
+        response = client.post(reverse("logout"))
+        self.assertEqual(response.status_code, 403)
 
     def test_password_is_hashed_with_argon2(self):
         user = get_user_model().objects.create_user(username="hashcheck", password="A-long-unique-password-2027")
