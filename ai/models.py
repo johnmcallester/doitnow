@@ -59,6 +59,7 @@ class AIConfiguration(models.Model):
     primary_provider = models.ForeignKey(Provider, null=True, blank=True, on_delete=models.SET_NULL, related_name="primary_for")
     fallback_provider = models.ForeignKey(Provider, null=True, blank=True, on_delete=models.SET_NULL, related_name="fallback_for")
     cloud_fallback_enabled = models.BooleanField(default=False)
+    allow_journal_context_local = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
