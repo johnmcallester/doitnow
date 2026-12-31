@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign in · DO IT NOW{% endblock %}
+{% block content %}
+<section class="form-page narrow">
+    <div class="eyebrow"><span class="eyebrow-line"></span> PRIVATE WORKSPACE</div>
+    <h1>Sign <span>in.</span></h1>
+    <p class="welcome-copy">Authenticate to access your personal execution system.</p>
+    <form method="post" class="panel-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="button-primary" type="submit">Sign in</button>
+    </form>
+    <p class="form-footnote">Account creation is intentionally disabled. Create the local owner account with Django's createsuperuser command.</p>
+</section>
+{% endblock %}
