@@ -49,6 +49,7 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - Historical reviews remain available and do not mutate annual plan/goal history.
 - Historical review windows can be generated from a selected reference date; future dates are rejected.
 - Every review compares deterministic metrics with the immediately preceding calendar period, even if that prior review was not saved.
+- Goal status transitions are stored as append-only history and snapshots calculate status as of the review period end. Existing goals receive a best-effort backfill from their current status and last update timestamp; transitions after this migration are recorded exactly.
 - Charts render from aggregate category counts only; the current Chart.js bundle is loaded from a pinned public CDN URL.
 
 ### Sprint 6 — Local AI analyst and chat
