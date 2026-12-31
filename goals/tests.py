@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from goals.forms import GoalForm
-from goals.models import AnnualPlan, Goal, KeyResult, Milestone
+from goals.models import AnnualPlan, Goal, GoalStatusHistory, KeyResult, Milestone
 
 
 class GoalWorkflowTests(TestCase):
@@ -110,3 +110,14 @@ class GoalWorkflowTests(TestCase):
     def test_duplicate_year_is_rejected_by_database(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             AnnualPlan.objects.create(year=2027, title="Duplicate")
+
+    def test_goal_status_transitions_are_append_only(self):
+        goal = Goal.objects.create(plan=self.plan, category="personal", goal_type="qualitative", title="Build discipline")
+        self.assertEqual(goal.status_history.count(), 1)
+        goal.status = Goal.Status.PAUSED
+        goal.save()
+        goal.status = Goal.Status.ACTIVE
+        goal.save()
+        history = list(goal.status_history.order_by("changed_at", "id"))
+        self.assertEqual(len(history), 3)
+        self.assertEqual([item.to_status for item in history], ["active", "paused", "active"])
