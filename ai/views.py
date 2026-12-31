@@ -6,11 +6,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from .models import ChatMessage, Conversation
 from .services import SYSTEM_PROMPT, analyst_context, stream_chat
+from .providers import ensure_ai_configuration
 
 @login_required
 def conversation_list(request):
     conversations = Conversation.objects.filter(owner=request.user)
-    return render(request, "ai/conversation_list.html", {"conversations": conversations})
+    config = ensure_ai_configuration()
+    provider = config.primary_provider
+    return render(request, "ai/conversation_list.html", {"conversations": conversations, "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
 
 @login_required
 def conversation_create(request):
@@ -20,7 +23,9 @@ def conversation_create(request):
 @login_required
 def conversation_detail(request, pk):
     conversation = get_object_or_404(Conversation, pk=pk, owner=request.user)
-    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "messages": conversation.messages.all(), "model": settings.DOITNOW_OLLAMA_MODEL})
+    config = ensure_ai_configuration()
+    provider = config.primary_provider
+    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "messages": conversation.messages.all(), "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
 
 @login_required
 def conversation_stream(request, pk):
@@ -68,7 +73,9 @@ def conversation_stream(request, pk):
 
 @login_required
 def analyst(request):
-    return render(request, "ai/analyst.html", {"model": settings.DOITNOW_OLLAMA_MODEL})
+    config = ensure_ai_configuration()
+    provider = config.primary_provider
+    return render(request, "ai/analyst.html", {"model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
 
 @login_required
 def analyst_stream(request):
