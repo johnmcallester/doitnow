@@ -11,5 +11,7 @@ urlpatterns = [
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("", include("goals.urls")),
     path("", include("execution.urls")),
+    path("", include("reviews.urls")),
+    path("", include("ai.urls")),
     path("", include("core.urls")),
 ]
