@@ -10,6 +10,13 @@ from django.core.exceptions import ImproperlyConfigured
 from .models import AIConfiguration, Provider
 
 logger = logging.getLogger(__name__)
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def _open_without_redirects(request, timeout):
+    return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
 SENSITIVE_OPERATIONS = {"journal_analysis", "personal_assessment", "periodic_review"}
 AUTO_FALLBACK_OPERATIONS = {"general_chat", "goal_analysis"}
 
@@ -71,7 +78,7 @@ def test_provider_connection(provider):
         url += "/v1"
     request = urllib.request.Request(url + "/models", headers=_auth_headers(provider), method="GET")
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with _open_without_redirects(request, timeout=10) as response:
             payload = json.loads(response.read(1024 * 1024).decode("utf-8"))
         models = [item.get("id") for item in payload.get("data", []) if item.get("id")]
         return {"ok": True, "models": models[:50]}
@@ -88,7 +95,7 @@ def _provider_stream(provider, messages):
     payload = {"model": provider.model, "messages": messages, "stream": True, "temperature": 0.4}
     request = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode(), headers=_auth_headers(provider), method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with _open_without_redirects(request, timeout=120) as response:
             for raw in response:
                 line = raw.decode("utf-8", errors="replace").strip()
                 if not line.startswith("data:"):
