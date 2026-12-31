@@ -5,7 +5,19 @@ from django.utils import timezone
 
 
 def dashboard(request):
-    return render(request, "core/dashboard.html", {"current_year": timezone.localdate().year})
+    from goals.models import AnnualPlan, Goal
+
+    year = timezone.localdate().year
+    plan, _ = AnnualPlan.objects.get_or_create(year=year, defaults={"title": f"{year} Annual Plan"})
+    goals = Goal.objects.filter(plan=plan).select_related("plan")
+    return render(request, "core/dashboard.html", {
+        "current_year": year,
+        "plan": plan,
+        "goal_count": goals.count(),
+        "active_goal_count": goals.filter(status=Goal.Status.ACTIVE).count(),
+        "completed_goal_count": goals.filter(status=Goal.Status.COMPLETED).count(),
+        "goals": goals.order_by("priority", "deadline")[:5],
+    })
 
 
 def health(request):
@@ -16,5 +28,8 @@ def health(request):
             cursor.fetchone()
     except DatabaseError:
         return JsonResponse({"status": "unavailable", "database": "unavailable"}, status=503)
-
     return JsonResponse({"status": "ok", "database": "ok"})
+
+
+def csrf_failure(request, reason=""):
+    return render(request, "403.html", status=403)
