@@ -17,7 +17,10 @@ class Command(BaseCommand):
         env = os.environ.copy()
         env["PGPASSWORD"] = database.get("PASSWORD", "")
         command = ["pg_dump", "--host", database.get("HOST") or "127.0.0.1", "--port", str(database.get("PORT") or 5432), "--username", database["USER"], "--dbname", database["NAME"], "--format=custom", "--no-owner", "--no-acl", "--file=-"]
-        result = subprocess.run(command, capture_output=True, env=env, check=False)
+        try:
+            result = subprocess.run(command, capture_output=True, env=env, check=False)
+        except OSError as exc:
+            raise CommandError("pg_dump could not be executed. Install PostgreSQL client tools.") from exc
         if result.returncode:
             raise CommandError("pg_dump failed. Check PostgreSQL connectivity and application-role permissions.")
         try:
