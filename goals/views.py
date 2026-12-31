@@ -79,6 +79,9 @@ def goal_create(request):
 @login_required
 def goal_edit(request, pk):
     goal = get_object_or_404(Goal.objects.select_related("plan"), pk=pk)
+    if goal.plan.status == AnnualPlan.Status.ARCHIVED or goal.status == Goal.Status.ARCHIVED:
+        messages.error(request, "Archived plans and goals are read-only.")
+        return redirect("goal_detail", pk=goal.pk)
     if request.method == "POST":
         form = GoalForm(request.POST, instance=goal)
         if form.is_valid():
