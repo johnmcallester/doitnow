@@ -140,3 +140,24 @@ Set `DOITNOW_CREDENTIAL_ENCRYPTION_KEY` to the generated value. Keep a secure of
 Open **AI Settings** in the application to add an OpenAI-compatible provider, set primary/fallback routing, test connectivity, and enable or disable cloud fallback. API keys are write-only in the interface: enter a replacement or explicitly remove the stored key. The initial Ollama provider is created automatically and remains loopback-only.
 
 Remote provider endpoints must use HTTPS and resolve only to public IP addresses. Provider redirects are rejected. These controls reduce SSRF risk but do not make arbitrary endpoints risk-free; configure only providers you trust.
+
+
+## 10. Encrypted PostgreSQL backup and restore
+
+Generate a separate Fernet key for backups and set `DOITNOW_BACKUP_ENCRYPTION_KEY` in `.env`. Do not reuse the provider credential key. Keep both keys in a protected offline location.
+
+Create a new encrypted backup (the command refuses to overwrite an existing file):
+
+```bash
+mkdir -p backups
+chmod 700 backups
+python manage.py backup_db "backups/doitnow-$(date +%F-%H%M).dump.enc"
+```
+
+Restore only after verifying the target database and backup key. Restore replaces matching database objects and requires an explicit confirmation flag:
+
+```bash
+python manage.py restore_db backups/doitnow-YYYY-MM-DD-HHMM.dump.enc --confirm
+```
+
+The commands use PostgreSQL `pg_dump`/`pg_restore`; keep the PostgreSQL client tools compatible with the server version. Test a restore periodically in a disposable database. A successful backup command alone does not prove recoverability.
