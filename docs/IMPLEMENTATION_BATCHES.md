@@ -24,3 +24,16 @@ Related sprints are grouped into coherent implementation batches to reduce setup
 - PostgreSQL CI must pass before merge; local installation/migration smoke testing remains a developer-side gate.
 
 Implementation can proceed in larger batches without requiring intermediate command output. A batch is not declared verified until CI and required local smoke tests pass.
+
+
+## Batch C acceptance gate
+
+- Quantitative progress submissions append timestamped records and update the current metric transactionally; prior records remain intact.
+- Progress entry is unavailable for qualitative, paused, completed, or archived goals.
+- Deterministic accountability detection covers overdue goal deadlines, overdue milestones, and quantitative stagnation; repeated scans do not create duplicate events for the same condition.
+- Accountability responses are persisted, acknowledged, and can be resolved.
+- Journal entries support daily and event-triggered types, trigger, emotion, response, consequences, and optional goal links.
+- Journal search covers title, body, trigger, and emotion. Application routes require authentication.
+- Editing an entry snapshots prior text fields before the update; revision pages are read-only.
+- Journal content is not included in logs or general AI context. AI integration is not implemented in this batch.
+- CI and local PostgreSQL migration/workflow smoke tests must pass before merge.
