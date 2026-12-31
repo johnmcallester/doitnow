@@ -6,6 +6,8 @@ A local-first personal execution and reflection system. DO IT NOW turns annual i
 
 **Batches A–E are implemented on stacked feature branches; integration and final verification are pending.**
 
+The CI workflow explicitly checks out the branch ref for reliable verification of API-created commits.
+
 - Django authentication, Argon2id password hashing, and private application routes.
 - Annual plans and six fixed goal categories; quantitative key results and qualitative milestones.
 - Append-only progress history and deterministic accountability events.
