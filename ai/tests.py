@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from execution.models import JournalEntry
 from goals.models import AnnualPlan, Goal
-from .models import ChatMessage, Conversation, Provider
+from .models import AIConfiguration, ChatMessage, Conversation, Provider
 from .services import analyst_context
 from .providers import validate_provider_url
 
@@ -48,3 +48,23 @@ class LocalAITests(TestCase):
         response=self.client.post(reverse("ai_conversation_create"))
         self.assertEqual(response.status_code,302)
         self.assertEqual(Conversation.objects.filter(owner=self.user).count(),1)
+
+    def test_analyst_journal_context_requires_setting_permission(self):
+        from execution.models import JournalEntry
+        JournalEntry.objects.create(content="Private journal note")
+        response=self.client.post(reverse("ai_analyst_stream"),data='{"message":"Assess this","include_journal":true}',content_type="application/json")
+        self.assertEqual(response.status_code,403)
+    @patch("ai.views.stream_chat", return_value=iter([{"provider":"Local Ollama","remote":False},{"token":"Analysis"}]))
+    def test_analyst_journal_context_requires_per_request_remote_approval(self, mocked):
+        from execution.models import JournalEntry
+        JournalEntry.objects.create(content="Selected private journal note")
+        config=AIConfiguration.objects.create()
+        config.allow_journal_context_local=True
+        config.save()
+        response=self.client.post(reverse("ai_analyst_stream"),data='{"message":"Assess this","include_journal":true,"approve_remote_journal":true}',content_type="application/json")
+        self.assertEqual(response.status_code,200)
+        b"".join(response.streaming_content)
+        kwargs=mocked.call_args.kwargs
+        self.assertEqual(kwargs["operation"],"journal_analysis")
+        self.assertTrue(kwargs["approval_granted"])
+        self.assertIn("Selected private journal note",mocked.call_args.args[0][0]["content"])
