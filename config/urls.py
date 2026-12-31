@@ -13,5 +13,6 @@ urlpatterns = [
     path("", include("execution.urls")),
     path("", include("reviews.urls")),
     path("", include("ai.urls")),
+    path("", include("ai.provider_urls")),
     path("", include("core.urls")),
 ]
