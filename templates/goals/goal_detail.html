@@ -7,7 +7,7 @@
     <div class="summary-top"><span class="category-tag">{{ goal.get_goal_type_display }}</span><span class="status-tag">{{ goal.get_status_display|upper }}</span></div>
     <div class="progress-large">{{ goal.progress_percent }}<small>%</small></div><div class="progress-track"><span style="width: {{ goal.progress_percent }}%"></span></div>
     <p>{{ goal.success_criteria }}</p><div class="summary-meta"><span>Priority {{ goal.priority }}/5</span><span>{% if goal.deadline %}Due {{ goal.deadline }}{% else %}No deadline{% endif %}</span></div>
-    <div class="form-actions"><a class="button-secondary" href="{% url 'goal_edit' goal.pk %}">Edit goal</a><form method="post" action="{% url 'goal_archive' goal.pk %}">{% csrf_token %}<button class="button-secondary" type="submit">Archive</button></form></div>
+    {% if goal.plan.status == "active" and goal.status != "archived" %}<div class="form-actions"><a class="button-secondary" href="{% url 'goal_edit' goal.pk %}">Edit goal</a><form method="post" action="{% url 'goal_archive' goal.pk %}">{% csrf_token %}<button class="button-secondary" type="submit">Archive</button></form></div>{% else %}<p class="form-footnote">This record is archived and read-only.</p>{% endif %}
 </section>
 <div class="content-grid two-column detail-sections">
 {% if goal.goal_type == "quantitative" %}
