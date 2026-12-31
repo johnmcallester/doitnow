@@ -92,8 +92,6 @@ def test_provider_connection(provider):
 
 
 def _provider_stream(provider, messages):
-    if not provider.supports_streaming:
-        raise RuntimeError("The selected provider does not support streaming responses.")
     try:
         validate_provider_url(provider.provider_type, provider.base_url)
     except ValueError as exc:
@@ -101,10 +99,16 @@ def _provider_stream(provider, messages):
     base = provider.base_url.rstrip("/")
     if not base.endswith("/v1"):
         base += "/v1"
-    payload = {"model": provider.model, "messages": messages, "stream": True, "temperature": 0.4}
+    payload = {"model": provider.model, "messages": messages, "stream": provider.supports_streaming, "temperature": 0.4}
     request = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode(), headers=_auth_headers(provider), method="POST")
     try:
         with _open_without_redirects(request, timeout=120) as response:
+            if not provider.supports_streaming:
+                result = json.loads(response.read().decode("utf-8"))
+                content = result.get("choices", [{}])[0].get("message", {}).get("content", "")
+                if content:
+                    yield content
+                return
             for raw in response:
                 line = raw.decode("utf-8", errors="replace").strip()
                 if not line.startswith("data:"):
