@@ -90,3 +90,12 @@ def provider_clear_fallback(request):
     configuration.save(update_fields=["fallback_provider", "cloud_fallback_enabled", "updated_at"])
     messages.success(request, "Fallback provider removed and cloud fallback disabled.")
     return redirect("ai_provider_settings")
+
+@login_required
+@require_POST
+def provider_journal_privacy_toggle(request):
+    configuration = ensure_ai_configuration()
+    configuration.allow_journal_context_local = request.POST.get("enabled") == "yes"
+    configuration.save(update_fields=["allow_journal_context_local", "updated_at"])
+    messages.success(request, "Local journal-context permission updated. Remote journal processing still requires per-request approval.")
+    return redirect("ai_provider_settings")
