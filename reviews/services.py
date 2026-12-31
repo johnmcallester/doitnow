@@ -1,5 +1,4 @@
 from datetime import date, timedelta
-from django.db.models import Count
 from django.utils import timezone
 from goals.models import Goal, GoalStatusHistory
 from execution.models import AccountabilityEvent, JournalEntry, ProgressRecord
