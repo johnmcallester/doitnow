@@ -86,7 +86,7 @@ def test_provider_connection(provider):
             payload = json.loads(response.read(1024 * 1024).decode("utf-8"))
         models = [item.get("id") for item in payload.get("data", []) if item.get("id")]
         return {"ok": True, "models": models[:50], "model_available": provider.model in models}
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError, ImproperlyConfigured) as exc:
         logger.warning("LLM provider connection test failed. provider_id=%s error_type=%s", provider.pk, type(exc).__name__)
         return {"ok": False, "models": [], "error": "Connection failed. Check the endpoint, credentials, model service, and network policy."}
 
@@ -100,7 +100,11 @@ def _provider_stream(provider, messages):
     if not base.endswith("/v1"):
         base += "/v1"
     payload = {"model": provider.model, "messages": messages, "stream": provider.supports_streaming, "temperature": 0.4}
-    request = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode(), headers=_auth_headers(provider), method="POST")
+    try:
+        headers = _auth_headers(provider)
+    except ImproperlyConfigured as exc:
+        raise RuntimeError("Provider credentials could not be decrypted. Verify the credential encryption key.") from exc
+    request = urllib.request.Request(base + "/chat/completions", data=json.dumps(payload).encode(), headers=headers, method="POST")
     try:
         with _open_without_redirects(request, timeout=120) as response:
             if not provider.supports_streaming:
