@@ -111,3 +111,12 @@ class ProviderSettingsTests(TestCase):
         config.refresh_from_db()
         self.assertIsNone(config.fallback_provider)
         self.assertFalse(config.cloud_fallback_enabled)
+
+    def test_sensitive_operation_blocks_remote_primary_without_approval(self):
+        config=ensure_ai_configuration()
+        remote=Provider.objects.create(name="Remote primary",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+        config.primary_provider=remote
+        config.save()
+        stream=stream_chat([{"role":"user","content":"private"}],operation="journal_analysis")
+        with self.assertRaisesRegex(RuntimeError,"explicit approval"):
+            next(stream)
