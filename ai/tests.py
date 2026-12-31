@@ -1,11 +1,12 @@
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from execution.models import JournalEntry
 from goals.models import AnnualPlan, Goal
-from .models import ChatMessage, Conversation
+from .models import ChatMessage, Conversation, Provider
 from .services import analyst_context
+from .providers import validate_provider_url
 
 class LocalAITests(TestCase):
     def setUp(self):
@@ -37,7 +38,5 @@ class LocalAITests(TestCase):
         self.assertEqual(self.client.get(reverse("ai_conversation_stream",args=[conversation.pk])).status_code,405)
         response=self.client.post(reverse("ai_conversation_stream",args=[conversation.pk]),data='{"message":" "}',content_type="application/json")
         self.assertEqual(response.status_code,400)
-    @override_settings(DOITNOW_OLLAMA_BASE_URL="http://10.0.0.5:11434/v1")
     def test_non_loopback_provider_is_rejected(self):
-        from .services import _endpoint
-        with self.assertRaises(ValueError): _endpoint()
+        with self.assertRaises(ValueError): validate_provider_url(Provider.ProviderType.OLLAMA,"http://10.0.0.5:11434/v1")
