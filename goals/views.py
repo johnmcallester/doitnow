@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -34,9 +34,12 @@ def plan_create(request):
 def plan_archive(request, pk):
     plan = get_object_or_404(AnnualPlan, pk=pk)
     if request.method == "POST":
-        plan.status = AnnualPlan.Status.ARCHIVED
-        plan.save(update_fields=["status", "updated_at"])
-        messages.success(request, "Annual plan archived. Its history remains available.")
+        if plan.year == timezone.localdate().year:
+            messages.error(request, "The current year's plan cannot be archived while that year is active.")
+        else:
+            plan.status = AnnualPlan.Status.ARCHIVED
+            plan.save(update_fields=["status", "updated_at"])
+            messages.success(request, "Annual plan archived. Its history remains available.")
     return redirect("plan_list")
 
 
