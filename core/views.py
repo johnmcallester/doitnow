@@ -1,9 +1,11 @@
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 
+@login_required
 def dashboard(request):
     from goals.models import AnnualPlan, Goal
 
