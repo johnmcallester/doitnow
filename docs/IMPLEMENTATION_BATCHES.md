@@ -57,7 +57,7 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - The initial adapter rejects non-loopback endpoints. Provider configuration and cloud fallback are intentionally deferred to Sprint 7.
 - Conversations and messages persist in PostgreSQL and are owner-scoped; assistant responses stream to the browser.
 - General chat receives only its system prompt and its own conversation history. It does not receive goals, progress records, or journal entries.
-- AI Analyst receives a bounded goal/progress/accountability summary. Journal content is excluded by construction.
+- AI Analyst receives a bounded goal/progress/accountability summary by default. Journal context requires a separate Settings permission and per-request selection; remote processing requires separate per-request approval (Sprint 7).
 - AI cannot mutate goals, progress, accountability records, or journal entries.
 - Failed model requests preserve the user's message for retry; logs do not include prompt or response bodies.
 - Automated tests cover review period boundaries, snapshot calculations, reflection preservation, ownership, journal-context exclusion, and chat streaming.
@@ -77,4 +77,4 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - Journal analysis, personal assessments, and periodic reviews require explicit approval before any remote primary or fallback processing. Journal content is never included in general chat or goal analysis.
 - Provider changes/fallback events are logged as metadata only; prompts, responses, and API keys are excluded from logs.
 - Tests cover credential encryption, endpoint policy, ownership, fallback disabled/enabled behavior, and explicit approval requirements.
-- Encrypted backup/restore and final release security review remain a local operational acceptance step before release.
+- Encrypted backup/restore commands and automated tests are implemented; a real backup/restore smoke test and final release security review remain local operational acceptance steps before release.
