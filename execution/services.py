@@ -33,8 +33,7 @@ def detect_accountability_events(*, today=None, stagnation_days=14):
             last = goal.progress_records.order_by("-recorded_at").first()
             anchor = last.recorded_at.date() if last else goal.created_at.date()
             if (today - anchor).days >= stagnation_days:
-                window = today.isoformat()
-                key = f"goal:{goal.pk}:stagnation:{anchor.isoformat()}:{window}"
+                key = f"goal:{goal.pk}:stagnation:{anchor.isoformat()}"
                 event = _create_event(key, goal, AccountabilityEvent.Kind.STAGNATION,
                     f"No recent progress: {goal.title}", f"No quantitative progress has been recorded for at least {stagnation_days} days. Record a truthful update or revise the execution approach.")
                 if event: created.append(event)
