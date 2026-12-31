@@ -68,12 +68,13 @@ Implementation can proceed in larger batches without requiring intermediate comm
 
 - Multiple provider configurations store provider name/type, base URL, model, enabled state, and declared streaming capability.
 - API keys are encrypted with Fernet using a dedicated key supplied outside PostgreSQL; the UI never returns plaintext keys. Replacement and explicit removal are supported.
+- Journal context is disabled by default, can be enabled for local AI Analyst use in Settings, and must be selected for each analysis. Remote processing requires a separate per-request approval.
 - The initial local Ollama provider is created automatically and restricted to loopback HTTP.
 - OpenAI-compatible remote endpoints require HTTPS, reject embedded credentials/query/fragment, resolve only to public IP addresses, and cannot redirect requests to another host.
 - Provider connection tests query model availability; unsupported streaming capability is surfaced rather than assumed.
 - Primary and fallback providers must differ. Provider selection and cloud-fallback enable/disable actions require authenticated POST requests.
 - General chat and goal analysis may automatically use a configured remote fallback only when cloud fallback is enabled.
-- Journal analysis, personal assessments, and periodic reviews require explicit approval before a remote fallback. Journal content is never included in general chat or goal analysis.
+- Journal analysis, personal assessments, and periodic reviews require explicit approval before any remote primary or fallback processing. Journal content is never included in general chat or goal analysis.
 - Provider changes/fallback events are logged as metadata only; prompts, responses, and API keys are excluded from logs.
 - Tests cover credential encryption, endpoint policy, ownership, fallback disabled/enabled behavior, and explicit approval requirements.
 - Encrypted backup/restore and final release security review remain a local operational acceptance step before release.
