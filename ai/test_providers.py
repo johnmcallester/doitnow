@@ -22,9 +22,29 @@ class ProviderSettingsTests(TestCase):
     def test_ollama_requires_loopback(self):
         validate_provider_url(Provider.ProviderType.OLLAMA,"http://127.0.0.1:11434/v1")
         with self.assertRaises(ValueError): validate_provider_url(Provider.ProviderType.OLLAMA,"http://10.0.0.8:11434/v1")
+    @patch("ai.providers.socket.getaddrinfo")
+    def test_remote_dns_resolution_to_private_ip_is_blocked(self, resolver):
+        resolver.return_value=[(2,1,6,"",("192.168.1.20",443))]
+        with self.assertRaisesRegex(ValueError,"non-public address"):
+            validate_provider_url(Provider.ProviderType.OPENAI_COMPATIBLE,"https://provider.example.com/v1")
     def test_remote_provider_requires_https_and_public_address(self):
         with self.assertRaises(ValueError): validate_provider_url(Provider.ProviderType.OPENAI_COMPATIBLE,"http://api.example.com/v1",resolve_dns=False)
         with self.assertRaises(ValueError): validate_provider_url(Provider.ProviderType.OPENAI_COMPATIBLE,"https://10.0.0.8/v1",resolve_dns=False)
+    @override_settings(DOITNOW_CREDENTIAL_ENCRYPTION_KEY="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=")
+    def test_provider_key_can_be_replaced_and_removed(self):
+        payload={"name":"Local test","provider_type":"ollama","base_url":"http://127.0.0.1:11434/v1","model":"qwen3:4b","is_enabled":"on","supports_streaming":"on","api_key":"first-secret"}
+        response=self.client.post(reverse("ai_provider_settings"),payload)
+        self.assertEqual(response.status_code,302)
+        provider=Provider.objects.get(name="Local test")
+        self.assertEqual(provider.get_api_key(),"first-secret")
+        payload.update({"provider_id":str(provider.pk),"api_key":"replacement-secret"})
+        self.client.post(reverse("ai_provider_settings"),payload)
+        provider.refresh_from_db()
+        self.assertEqual(provider.get_api_key(),"replacement-secret")
+        payload.update({"api_key":"","clear_api_key":"on"})
+        self.client.post(reverse("ai_provider_settings"),payload)
+        provider.refresh_from_db()
+        self.assertFalse(provider.has_api_key)
     def test_settings_page_requires_authentication(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("ai_provider_settings")).status_code,302)
