@@ -1,7 +1,6 @@
 from datetime import date, timedelta
-from decimal import Decimal
-from django.db.models import Count, Q
-from goals.models import AnnualPlan, Goal
+from django.db.models import Count
+from goals.models import Goal
 from execution.models import AccountabilityEvent, JournalEntry, ProgressRecord
 from .models import Review
 
