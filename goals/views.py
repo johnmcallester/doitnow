@@ -115,7 +115,7 @@ def goal_archive(request, pk):
 
 @login_required
 def key_result_add(request, pk):
-    goal = get_object_or_404(Goal, pk=pk, goal_type=Goal.GoalType.QUANTITATIVE)
+    goal = get_object_or_404(Goal, pk=pk, goal_type=Goal.GoalType.QUANTITATIVE, status__in=[Goal.Status.ACTIVE, Goal.Status.PAUSED], plan__status=AnnualPlan.Status.ACTIVE)
     if request.method == "POST":
         form = KeyResultForm(request.POST)
         if form.is_valid():
@@ -130,7 +130,7 @@ def key_result_add(request, pk):
 
 @login_required
 def milestone_add(request, pk):
-    goal = get_object_or_404(Goal, pk=pk, goal_type=Goal.GoalType.QUALITATIVE)
+    goal = get_object_or_404(Goal, pk=pk, goal_type=Goal.GoalType.QUALITATIVE, status__in=[Goal.Status.ACTIVE, Goal.Status.PAUSED], plan__status=AnnualPlan.Status.ACTIVE)
     if request.method == "POST":
         form = MilestoneForm(request.POST)
         if form.is_valid():
@@ -145,7 +145,7 @@ def milestone_add(request, pk):
 
 @login_required
 def milestone_toggle(request, pk):
-    milestone = get_object_or_404(Milestone.objects.select_related("goal"), pk=pk)
+    milestone = get_object_or_404(Milestone.objects.select_related("goal", "goal__plan"), pk=pk, goal__status__in=[Goal.Status.ACTIVE, Goal.Status.PAUSED], goal__plan__status=AnnualPlan.Status.ACTIVE)
     if request.method == "POST":
         milestone.is_completed = not milestone.is_completed
         milestone.save(update_fields=["is_completed", "completed_at"])
