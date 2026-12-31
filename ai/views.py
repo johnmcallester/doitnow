@@ -94,11 +94,19 @@ def analyst_stream(request):
     prompt = body["message"].strip()
     if not prompt or len(prompt) > 8000:
         return JsonResponse({"error": "Question must contain 1–8,000 characters."}, status=400)
-    context = analyst_context()
+    include_journal = body.get("include_journal", False)
+    approve_remote_journal = body.get("approve_remote_journal", False)
+    if not isinstance(include_journal, bool) or not isinstance(approve_remote_journal, bool):
+        return JsonResponse({"error": "Journal privacy options must be boolean values."}, status=400)
+    try:
+        context = analyst_context(include_journal=include_journal)
+    except PermissionError as exc:
+        return JsonResponse({"error": str(exc)}, status=403)
     messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
+    operation = "journal_analysis" if include_journal else "goal_analysis"
     def generate():
         try:
-            for event in stream_chat(messages, operation="goal_analysis"):
+            for event in stream_chat(messages, operation=operation, approval_granted=approve_remote_journal):
                 yield "data: " + json.dumps(event) + "\n\n"
             yield "data: " + json.dumps({"done": True}) + "\n\n"
         except Exception as exc:
