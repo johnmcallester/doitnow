@@ -20,7 +20,7 @@ class GoalForm(StyledModelForm):
         model = Goal
         fields = [
             "plan", "category", "goal_type", "title", "description", "purpose",
-            "success_criteria", "priority", "deadline", "baseline", "target",
+            "success_criteria", "priority", "deadline", "status", "baseline", "target",
             "current_value", "unit",
         ]
         widgets = {
