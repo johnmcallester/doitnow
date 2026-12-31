@@ -32,6 +32,7 @@ class Provider(models.Model):
     model = models.CharField(max_length=160)
     encrypted_api_key = models.TextField(blank=True)
     is_enabled = models.BooleanField(default=True)
+    supports_streaming = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
