@@ -104,6 +104,8 @@ Never commit `.env`, database backups/dumps, personal journal data, or real cred
 
 ## Security notes
 
+Read [THREAT_MODEL.md](THREAT_MODEL.md) before storing sensitive information.
+
 - PostgreSQL is the only configured database backend. There is no SQLite fallback.
 - Argon2id is the preferred password hasher; Django's password validators enforce a 12-character minimum for password-setting flows.
 - There is no public registration endpoint. Create the local owner through `createsuperuser`.
