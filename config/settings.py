@@ -124,3 +124,5 @@ LOGGING = {
 # Local Ollama adapter; provider configuration and selective fallback arrive in Sprint 7.
 DOITNOW_OLLAMA_BASE_URL = os.environ.get("DOITNOW_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
 DOITNOW_OLLAMA_MODEL = os.environ.get("DOITNOW_OLLAMA_MODEL", "qwen3:4b")
+
+DOITNOW_CREDENTIAL_ENCRYPTION_KEY = os.environ.get("DOITNOW_CREDENTIAL_ENCRYPTION_KEY", "")
