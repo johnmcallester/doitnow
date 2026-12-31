@@ -67,16 +67,18 @@ class Goal(models.Model):
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
+            update_fields = kwargs.get("update_fields")
+            track_status = update_fields is None or "status" in update_fields
             previous_status = None
-            if self.pk:
+            if track_status and self.pk:
                 previous_status = Goal.objects.filter(pk=self.pk).values_list("status", flat=True).first()
             super().save(*args, **kwargs)
-            if previous_status != self.status:
+            if track_status and previous_status != self.status:
                 GoalStatusHistory.objects.create(
                     goal=self,
                     from_status=previous_status or "",
                     to_status=self.status,
-                    changed_at=self.updated_at if previous_status else self.created_at,
+                    changed_at=timezone.now() if previous_status else self.created_at,
                 )
 
     @property
