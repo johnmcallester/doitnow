@@ -33,6 +33,7 @@ class GoalForm(StyledModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["plan"].queryset = AnnualPlan.objects.filter(status=AnnualPlan.Status.ACTIVE)
+        self.fields["success_criteria"].required = True
         for name in ("baseline", "target", "current_value", "unit"):
             self.fields[name].required = False
 
