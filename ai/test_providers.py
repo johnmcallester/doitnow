@@ -4,7 +4,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from .models import AIConfiguration, Provider
 from .crypto import decrypt_secret, encrypt_secret
-from .providers import ensure_ai_configuration, stream_chat, validate_provider_url
+from .providers import ensure_ai_configuration, stream_chat, validate_provider_url, operation_requires_approval
 
 class ProviderSettingsTests(TestCase):
     def setUp(self):
@@ -28,6 +28,20 @@ class ProviderSettingsTests(TestCase):
     def test_settings_page_requires_authentication(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("ai_provider_settings")).status_code,302)
+    def test_provider_stores_only_encrypted_api_key(self):
+        with override_settings(DOITNOW_CREDENTIAL_ENCRYPTION_KEY="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="):
+            provider=Provider.objects.create(name="Key test",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+            provider.set_api_key("top-secret-key")
+            provider.save()
+            provider.refresh_from_db()
+            self.assertNotIn("top-secret-key",provider.encrypted_api_key)
+            self.assertTrue(provider.has_api_key)
+            self.assertEqual(provider.get_api_key(),"top-secret-key")
+    def test_sensitive_operation_policy(self):
+        local=Provider(name="Local",provider_type="ollama",base_url="http://127.0.0.1:11434/v1",model="qwen3:4b")
+        remote=Provider(name="Remote",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+        self.assertFalse(operation_requires_approval("journal_analysis",local))
+        self.assertTrue(operation_requires_approval("journal_analysis",remote))
     def test_cloud_fallback_is_disabled_by_default(self):
         config=ensure_ai_configuration()
         self.assertFalse(config.cloud_fallback_enabled)
@@ -42,6 +56,17 @@ class ProviderSettingsTests(TestCase):
         self.assertEqual(next(stream)["provider"],config.primary_provider.name)
         with self.assertRaisesRegex(RuntimeError,"Cloud fallback is disabled"):
             next(stream)
+    @patch("ai.providers._provider_stream")
+    def test_remote_fallback_runs_when_enabled_for_general_chat(self, provider_stream):
+        config=ensure_ai_configuration()
+        fallback=Provider.objects.create(name="Remote",provider_type="openai_compatible",base_url="https://api.openai.com/v1",model="gpt-test")
+        config.fallback_provider=fallback
+        config.cloud_fallback_enabled=True
+        config.save()
+        provider_stream.side_effect=[RuntimeError("primary unavailable"),iter(["fallback response"])]
+        events=list(stream_chat([{"role":"user","content":"hello"}],operation="general_chat"))
+        self.assertTrue(any(event.get("fallback") for event in events))
+        self.assertIn({"token":"fallback response"},events)
     @patch("ai.providers._provider_stream")
     def test_sensitive_remote_fallback_requires_explicit_approval(self, provider_stream):
         config=ensure_ai_configuration()
