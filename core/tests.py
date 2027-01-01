@@ -81,3 +81,20 @@ class AdminInterfaceDisabledTests(TestCase):
         response = self.client.get("/admin/auth/user/")
         self.assertEqual(response.status_code, 404)
         self.assertTemplateUsed(response, "errors/404.html")
+
+
+class StaticFilesConfigurationTests(TestCase):
+    def test_static_url_uses_root_relative_path(self):
+        from django.conf import settings
+        self.assertEqual(settings.STATIC_URL, "/static/")
+
+    def test_whitenoise_middleware_is_configured(self):
+        from django.conf import settings
+        self.assertIn("whitenoise.middleware.WhiteNoiseMiddleware", settings.MIDDLEWARE)
+
+    def test_compressed_static_storage_is_configured(self):
+        from django.conf import settings
+        self.assertEqual(
+            settings.STORAGES["staticfiles"]["BACKEND"],
+            "whitenoise.storage.CompressedStaticFilesStorage",
+        )
