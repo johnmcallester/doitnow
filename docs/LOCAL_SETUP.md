@@ -99,9 +99,9 @@ ollama list
 ollama pull qwen3:4b
 ```
 
-The defaults are `DOITNOW_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1` and `DOITNOW_OLLAMA_MODEL=qwen3:4b`. Override them in `.env` if your local Ollama host mapping differs. The initial adapter deliberately accepts loopback URLs only; remote providers and selective fallback are Sprint 7 work.
+The defaults are `DOITNOW_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1` and `DOITNOW_OLLAMA_MODEL=qwen3:4b`. Override them in `.env` if your local Ollama host mapping differs. The initial adapter deliberately accepts loopback URLs only; additional provider configuration is available in Sprint 7.
 
-AI Chat sends the current thread's messages to local Ollama. AI Analyst sends goal metadata, recent progress notes, and unresolved accountability events. Neither feature attaches journal entries. No cloud fallback is implemented in this sprint.
+AI Chat sends the current thread's messages to local Ollama. AI Analyst sends goal metadata, recent progress notes, and unresolved accountability events. Neither feature attaches journal entries. No automatic provider fallback is implemented.
 
 ## 8. Dependency audit
 
@@ -148,7 +148,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 Set `DOITNOW_CREDENTIAL_ENCRYPTION_KEY` to the generated value. Keep a secure offline backup of this key alongside your encrypted database backups. If the key is lost, stored provider API keys cannot be recovered. If it is compromised, replace it and re-enter provider credentials; existing encrypted values will not decrypt under a new key.
 
-Open **AI Settings** in the application to add an OpenAI-compatible provider, set primary/fallback routing, test connectivity, and enable or disable cloud fallback. API keys are write-only in the interface: enter a replacement or explicitly remove the stored key. The initial Ollama provider is created automatically and remains loopback-only.
+Open **AI Settings** in the application to add an OpenAI-compatible provider, test connectivity, and enable or disable providers. Only one provider can be enabled at a time; enabling another automatically disables the previous one. New providers are saved disabled. If the enabled provider fails, the request returns an error and does not switch providers. API keys are write-only in the interface: enter a replacement or explicitly remove the stored key. The initial Ollama provider is created automatically and enabled by default.
 
 Remote provider endpoints must use HTTPS and resolve only to public IP addresses. Provider redirects are rejected. These controls reduce SSRF risk but do not make arbitrary endpoints risk-free; configure only providers you trust.
 
@@ -174,4 +174,4 @@ python manage.py restore_db backups/doitnow-YYYY-MM-DD-HHMM.dump.enc --confirm
 The commands use PostgreSQL `pg_dump`/`pg_restore`; keep the PostgreSQL client tools compatible with the server version. Test a restore periodically in a disposable database. A successful backup command alone does not prove recoverability.
 
 
-Journal analysis is opt-in. In **AI Settings**, enable the local journal-context permission before the AI Analyst can retrieve the 10 most recent entries. Then select journal context on an individual analysis request. If the selected primary or fallback provider is remote, the separate per-request remote approval must also be checked. General AI Chat never receives journal entries.
+Journal analysis is opt-in. In **AI Settings**, enable the local journal-context permission before the AI Analyst can retrieve the 10 most recent entries. Then select journal context on an individual analysis request. If the single enabled provider is remote, the separate per-request remote approval must also be checked. General AI Chat never receives journal entries.
