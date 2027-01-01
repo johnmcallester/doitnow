@@ -67,3 +67,17 @@ class CustomErrorPageTests(TestCase):
         response = self.client.get("/this-route-does-not-exist/")
         self.assertEqual(response.status_code, 404)
         self.assertTemplateUsed(response, "errors/404.html")
+
+
+class AdminInterfaceDisabledTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_admin_path_is_not_exposed(self):
+        response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "errors/404.html")
+
+    @override_settings(DEBUG=False)
+    def test_admin_subpaths_are_not_exposed(self):
+        response = self.client.get("/admin/auth/user/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "errors/404.html")
