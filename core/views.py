@@ -34,7 +34,7 @@ def health(request):
 
 
 def csrf_failure(request, reason=""):
-    return render(request, "403.html", status=403)
+    return render(request, "errors/403.html", status=403)
 
 
 def bad_request(request, exception=None):
