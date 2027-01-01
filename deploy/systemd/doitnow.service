@@ -16,7 +16,6 @@ UMask=0007
 
 ExecStart=/app/doitnow/.venv/bin/gunicorn \
     --workers 3 \
-    --systemd \
     --bind unix:/run/doitnow/gunicorn.sock \
     --umask 007 \
     --access-logfile - \
