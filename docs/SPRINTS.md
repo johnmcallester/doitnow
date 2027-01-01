@@ -14,7 +14,7 @@ Do not begin the next sprint with failing acceptance tests or unresolved securit
 - Exactly six goal categories: Relationship, Health, Spiritual, Professional, Financial, Personal.
 - Quantitative and qualitative goals are both first-class.
 - Preserve annual-plan history and original journal content. AI must never silently rewrite user-authored material.
-- Selective LLM fallback: general chat and goal conversations may fall back automatically only when configured and permitted; journal analysis, personal assessments, and periodic reviews require explicit approval before remote processing.
+- Exactly one AI provider may be enabled at a time. All AI operations use that provider; failures return an error and never trigger automatic fallback or provider switching. Journal analysis, personal assessments, and periodic reviews require explicit approval before remote processing.
 - Do not introduce cloud processing, a vector database, microservices, or a heavy frontend framework without demonstrated need.
 
 ## Sprint 0 — Engineering foundation
@@ -134,20 +134,20 @@ Do not begin the next sprint with failing acceptance tests or unresolved securit
 
 **Exit evidence:** Service/failure-path tests and local model smoke test pass.
 
-## Sprint 7 — Provider settings, selective fallback, release hardening
+## Sprint 7 — Provider settings, single-enabled-provider routing, release hardening
 
 **Objective:** Add optional compatible providers without weakening privacy.
 
-**Scope:** Provider settings (type, Base URL, optional API key, model); primary/fallback selection; encrypted API-key storage; capability and connection tests; selective fallback; remote/local labels; SSRF-aware URL validation; encrypted backup/restore; final security review.
+**Scope:** Provider settings (type, Base URL, optional API key, model); single-provider enable/disable control; encrypted API-key storage; capability and connection tests; single-enabled-provider routing; remote/local labels; SSRF-aware URL validation; encrypted backup/restore; final security review.
 
 **Acceptance criteria:**
 - API keys are encrypted at rest and never exposed to browser clients, logs, or Git.
 - Keys can be replaced or removed.
 - Unsafe URL schemes and disallowed destinations are rejected.
 - Provider capability differences are handled explicitly.
-- General chat and goal conversations may automatically fall back only if enabled and context is permitted.
+- All AI operations use the single enabled provider. A provider failure returns an error; no fallback or automatic provider switching is performed.
 - Journal analysis, personal assessments, and periodic reviews require explicit approval before remote processing.
-- Disabling cloud fallback prevents remote fallback.
+- Enabling a provider automatically disables every other provider. Disabling the active provider leaves the application with no active model until another provider is enabled.
 - Audit records contain provider/fallback metadata, not sensitive prompt content.
 - Backup restore succeeds on a clean database.
 - Security, regression, and CI suites pass.
