@@ -136,6 +136,9 @@ class LocalAITests(TestCase):
         self.client.post(url, {"title": "   "})
         conversation.refresh_from_db()
         self.assertEqual(conversation.title, "Network lab")
+        self.client.post(url, {"title": "x" * 161})
+        conversation.refresh_from_db()
+        self.assertEqual(conversation.title, "Network lab")
 
     def test_pin_and_delete_are_post_only_and_owner_scoped(self):
         conversation = Conversation.objects.create(owner=self.user)
@@ -146,8 +149,9 @@ class LocalAITests(TestCase):
         self.assertTrue(conversation.is_pinned)
         delete_url = reverse("ai_conversation_delete", args=[conversation.pk])
         self.assertEqual(self.client.get(delete_url).status_code, 405)
-        self.client.post(delete_url)
-        self.assertFalse(Conversation.objects.filter(pk=conversation.pk).exists())
         other = get_user_model().objects.create_user(username="other-owner", password="A-long-unique-password-2027")
         self.client.force_login(other)
-        self.assertEqual(self.client.post(reverse("ai_conversation_delete", args=[conversation.pk])).status_code, 404)
+        self.assertEqual(self.client.post(delete_url).status_code, 404)
+        self.client.force_login(self.user)
+        self.client.post(delete_url)
+        self.assertFalse(Conversation.objects.filter(pk=conversation.pk).exists())
