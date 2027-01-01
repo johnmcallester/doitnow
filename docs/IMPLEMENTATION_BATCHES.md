@@ -54,7 +54,7 @@ Implementation can proceed in larger batches without requiring intermediate comm
 
 ### Sprint 6 — Local AI analyst and chat
 - Ollama OpenAI-compatible chat-completions adapter defaults to `http://127.0.0.1:11434/v1` and `qwen3:4b`; both are environment-configurable.
-- The initial adapter rejects non-loopback endpoints. Provider configuration and cloud fallback are intentionally deferred to Sprint 7.
+- The initial adapter rejects non-loopback endpoints. Additional provider configuration is deferred to Sprint 7.
 - Conversations and messages persist in PostgreSQL and are owner-scoped; assistant responses stream to the browser.
 - General chat receives only its system prompt and its own conversation history. It does not receive goals, progress records, or journal entries.
 - AI Analyst receives a bounded goal/progress/accountability summary by default. Journal context requires a separate Settings permission and per-request selection; remote processing requires separate per-request approval (Sprint 7).
@@ -75,6 +75,6 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - At most one provider can be enabled. Enabling a provider disables the previously enabled provider; disabling the active provider leaves no provider enabled. The database enforces this invariant and the toggle uses authenticated POST requests.
 - Every AI operation uses the single enabled provider. Provider failure returns a clear error; no automatic fallback or provider switching occurs.
 - Journal analysis, personal assessments, and periodic reviews require explicit approval before sending context to a remote enabled provider. Journal content is never included in general chat or goal analysis.
-- Provider changes/fallback events are logged as metadata only; prompts, responses, and API keys are excluded from logs.
+- Provider enable/disable changes are logged as metadata only; prompts, responses, and API keys are excluded from logs.
 - Tests cover credential encryption, endpoint policy, ownership, single-enabled-provider enforcement, no-fallback failure handling, and explicit approval requirements.
 - Encrypted backup/restore commands and automated tests are implemented; a real backup/restore smoke test and final release security review remain local operational acceptance steps before release.
