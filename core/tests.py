@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+
+from core import views
 
 
 class FoundationAndIdentityTests(TestCase):
@@ -38,3 +40,21 @@ class FoundationAndIdentityTests(TestCase):
     def test_password_is_hashed_with_argon2(self):
         user = get_user_model().objects.create_user(username="hashcheck", password="A-long-unique-password-2027")
         self.assertTrue(user.password.startswith("argon2$"))
+
+
+class CustomErrorPageTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_error_handlers_render_design_system_pages_without_debug_details(self):
+        cases = [
+            (views.bad_request, 400, "errors/400.html"),
+            (views.permission_denied, 403, "errors/403.html"),
+            (views.page_not_found, 404, "errors/404.html"),
+            (views.server_error, 500, "errors/500.html"),
+        ]
+        for view, status, template in cases:
+            with self.subTest(status=status):
+                response = view(self.client.get("/"))
+                self.assertEqual(response.status_code, status)
+                self.assertTemplateUsed(response, template)
+                self.assertNotContains(response, "Traceback", status_code=status)
+                self.assertNotContains(response, "SECRET_KEY", status_code=status)
