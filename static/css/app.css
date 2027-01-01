@@ -415,3 +415,28 @@ body.error-page {
     .error-panel > p { font-size: 12px; }
     .error-footer { flex-direction: column; gap: 8px; }
 }
+
+
+/* Progressive web app install control */
+.topbar-right { display: flex; align-items: center; gap: 18px; }
+.pwa-install-button {
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid rgba(185,154,90,.48);
+    background: rgba(185,154,90,.08);
+    color: var(--gold-bright);
+    font: inherit;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    cursor: pointer;
+}
+.pwa-install-button:hover { background: rgba(185,154,90,.16); }
+.pwa-install-button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+.pwa-install-button:disabled { opacity: .55; cursor: wait; }
+.pwa-install-button[hidden] { display: none; }
+
+@media (max-width: 600px) {
+    .topbar-right { gap: 9px; }
+    .pwa-install-button { padding: 0 8px; font-size: 7px; }
+}
