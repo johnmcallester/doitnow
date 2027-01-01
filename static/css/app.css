@@ -298,3 +298,120 @@ textarea.form-control { min-height: 78px; resize: vertical; }
 .compact-form { display:flex; flex-direction:column; gap:9px; }
 .compact-form label { color:#b7b6ae; font-size:10px; }
 @media(max-width:700px){.stat-grid{grid-template-columns:1fr}.chat-message{max-width:100%}}
+
+
+/* Standalone production error pages. Kept in app.css so the essential layout
+   does not depend on the optional UI-polish stylesheet being collected. */
+body.error-page {
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(ellipse at 50% 38%, rgba(185,154,90,.075), transparent 34rem),
+        radial-gradient(ellipse at 100% 0%, rgba(83,48,44,.18), transparent 32rem),
+        #101112;
+}
+.error-shell {
+    display: flex;
+    width: min(100% - 64px, 1120px);
+    min-height: 100vh;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0 auto;
+    padding: 34px 0 24px;
+}
+.error-brand { align-self: flex-start; }
+.error-panel {
+    position: relative;
+    width: min(100%, 720px);
+    margin: auto;
+    padding: clamp(30px, 6vw, 64px);
+    overflow: hidden;
+    border: 1px solid rgba(185,154,90,.24);
+    background:
+        linear-gradient(135deg, rgba(185,154,90,.085), transparent 55%),
+        linear-gradient(180deg, #191b1c, #151718);
+    box-shadow: 0 28px 90px rgba(0,0,0,.38);
+}
+.error-panel::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 110px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(209,180,119,.75));
+    content: "";
+}
+.error-panel .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold);
+    font-size: 9px;
+    font-weight: 650;
+    letter-spacing: .16em;
+}
+.error-panel .eyebrow-line {
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--gold-dim);
+}
+.error-code {
+    margin: 28px 0 12px;
+    color: rgba(185,154,90,.76);
+    font: 400 clamp(64px, 11vw, 104px)/.88 Georgia, "Times New Roman", serif;
+    letter-spacing: -.065em;
+}
+.error-panel h1 {
+    margin: 22px 0 12px;
+    color: #e9e7e1;
+    font: 400 clamp(30px, 4.8vw, 46px)/1.13 Georgia, "Times New Roman", serif;
+    letter-spacing: -.045em;
+}
+.error-panel > p {
+    max-width: 510px;
+    margin: 0;
+    color: #a3a49e;
+    font-size: 13px;
+    line-height: 1.85;
+}
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 30px;
+}
+.error-actions .button-primary {
+    min-height: 42px;
+    padding: 0 19px;
+    border-color: var(--gold-dim);
+    background: rgba(185,154,90,.13);
+    color: var(--gold-bright);
+    font-size: 10px;
+    letter-spacing: .025em;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.error-actions .button-primary:hover {
+    transform: translateY(-1px);
+    border-color: var(--gold);
+    background: rgba(185,154,90,.21);
+}
+.error-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 17px;
+    border-top: 1px solid var(--border-soft);
+    color: #666a64;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: .13em;
+}
+.error-footer span:last-child { color: #8d7952; }
+@media (max-width: 600px) {
+    .error-shell { width: min(100% - 32px, 1120px); padding: 22px 0 18px; }
+    .error-panel { padding: 28px 22px; }
+    .error-panel h1 { font-size: clamp(28px, 8vw, 38px); }
+    .error-panel > p { font-size: 12px; }
+    .error-footer { flex-direction: column; gap: 8px; }
+}
