@@ -23,6 +23,13 @@ class ProviderSettingsTests(TestCase):
         self.assertEqual(provider.model, "qwen3:4b")
         self.assertEqual(Provider.objects.filter(is_enabled=True).count(), 1)
 
+    def test_default_local_provider_is_created_disabled_when_remote_is_already_active(self):
+        remote = Provider.objects.create(name="Existing remote", provider_type="openai_compatible", base_url="https://api.openai.com/v1", model="gpt-test", is_enabled=True)
+        ensure_ai_configuration()
+        local = Provider.objects.get(name="Local Ollama")
+        self.assertFalse(local.is_enabled)
+        self.assertEqual(get_enabled_provider(), remote)
+
     def test_credential_encryption_round_trip(self):
         with override_settings(DOITNOW_CREDENTIAL_ENCRYPTION_KEY="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="):
             cipher = encrypt_secret("secret-token-123")
