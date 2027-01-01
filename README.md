@@ -4,7 +4,7 @@
 
 DO IT NOW turns annual intentions into measurable goals, records execution and reflection, and provides AI-assisted analysis under explicit privacy controls. It is designed to run on a single trusted computer with PostgreSQL as its only supported database.
 
-> **Project status:** Core application features and the current integration batch are being consolidated into `main`. Run the installation, migration, test, and smoke-check steps below before relying on a deployment. This project is intended for a trusted local user, not direct public-internet exposure.
+> **Project status:** The integrated application is on `main`. Run the installation, migration, test, and smoke-check steps below before relying on a deployment. This project is intended for a trusted local user, not direct public-internet exposure.
 
 ## Contents
 
