@@ -1,8 +1,19 @@
 from django.contrib import admin
-from django.urls import include, path
 from django.contrib.auth import views as auth_views
+from django.urls import include, path
 
-from core.views import health
+from core.views import (
+    bad_request,
+    health,
+    page_not_found,
+    permission_denied,
+    server_error,
+)
+
+handler400 = "core.views.bad_request"
+handler403 = "core.views.permission_denied"
+handler404 = "core.views.page_not_found"
+handler500 = "core.views.server_error"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
