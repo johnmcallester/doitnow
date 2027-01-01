@@ -1,5 +1,5 @@
 # Python 3.14
-Django==5.2.20
+Django==6.1.4
 gunicorn==23.0.0
 psycopg[binary]==3.3.11
 python-dotenv==1.2.5
