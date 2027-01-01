@@ -2,7 +2,7 @@ import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -26,7 +26,7 @@ def _provider_display_context():
 @login_required
 def conversation_list(request):
     query = request.GET.get("q", "").strip()[:160]
-    conversations = Conversation.objects.filter(owner=request.user)
+    conversations = Conversation.objects.filter(owner=request.user).annotate(message_count=Count("messages", distinct=True))
     if query:
         conversations = conversations.filter(
             Q(title__icontains=query) | Q(messages__content__icontains=query)
