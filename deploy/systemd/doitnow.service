@@ -5,6 +5,7 @@ Wants=postgresql.service
 
 [Service]
 Type=notify
+NotifyAccess=main
 User=doitnow
 Group=www-data
 WorkingDirectory=/app/doitnow
