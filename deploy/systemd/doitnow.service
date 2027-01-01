@@ -1,0 +1,38 @@
+[Unit]
+Description=DO IT NOW Gunicorn application server
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=notify
+User=doitnow
+Group=www-data
+WorkingDirectory=/opt/doitnow
+EnvironmentFile=/opt/doitnow/.env
+
+RuntimeDirectory=doitnow
+RuntimeDirectoryMode=0750
+UMask=0007
+
+ExecStart=/opt/doitnow/.venv/bin/gunicorn \
+    --workers 3 \
+    --bind unix:/run/doitnow/gunicorn.sock \
+    --umask 007 \
+    --access-logfile - \
+    --error-logfile - \
+    --capture-output \
+    config.wsgi:application
+
+ExecReload=/bin/kill -s HUP $MAINPID
+KillSignal=SIGQUIT
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
