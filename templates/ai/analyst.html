@@ -23,7 +23,7 @@
         <label class="choice-label"><input type="checkbox" id="approveRemoteJournal"> I explicitly approve sending selected journal entries to a remote provider for this request, if remote processing is needed</label>
         <div class="form-footnote">Journal context is excluded unless selected. Remote journal processing requires this separate per-request approval; general AI Chat never receives journal entries.</div>
         <div class="chat-actions">
-            <span id="analystStatus" class="form-footnote">{% if remote %}Remote primary provider · journal excluded{% else %}Local primary provider · journal excluded{% endif %}</span>
+            <span id="analystStatus" class="form-footnote">{% if remote %}Remote provider · journal excluded{% else %}Local provider · journal excluded{% endif %}</span>
             <button id="analystSend" class="button-primary" type="submit">Analyze</button>
         </div>
     </form>
@@ -103,7 +103,7 @@
                     if (raw === "[DONE]") continue;
                     const data = JSON.parse(raw);
                     if (data.provider) {
-                        status.textContent = (data.remote ? "Remote" : "Local") + " provider: " + data.provider + (data.fallback ? " · fallback" : "");
+                        status.textContent = (data.remote ? "Remote" : "Local") + " provider: " + data.provider;
                     }
                     if (data.token) {
                         if (typing.isConnected) typing.remove();
