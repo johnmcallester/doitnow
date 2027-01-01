@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 class Conversation(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ai_conversations")
@@ -31,13 +32,20 @@ class Provider(models.Model):
     base_url = models.URLField(max_length=500)
     model = models.CharField(max_length=160)
     encrypted_api_key = models.TextField(blank=True)
-    is_enabled = models.BooleanField(default=True)
+    is_enabled = models.BooleanField(default=False)
     supports_streaming = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["is_enabled"],
+                condition=Q(is_enabled=True),
+                name="one_enabled_ai_provider",
+            )
+        ]
 
     @property
     def has_api_key(self):
@@ -56,9 +64,6 @@ class Provider(models.Model):
 
 
 class AIConfiguration(models.Model):
-    primary_provider = models.ForeignKey(Provider, null=True, blank=True, on_delete=models.SET_NULL, related_name="primary_for")
-    fallback_provider = models.ForeignKey(Provider, null=True, blank=True, on_delete=models.SET_NULL, related_name="fallback_for")
-    cloud_fallback_enabled = models.BooleanField(default=False)
     allow_journal_context_local = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -68,6 +73,4 @@ class AIConfiguration(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
-        if self.primary_provider_id and self.primary_provider_id == self.fallback_provider_id:
-            raise ValueError("Primary and fallback providers must be different.")
         super().save(*args, **kwargs)
