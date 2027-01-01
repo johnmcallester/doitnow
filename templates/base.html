@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+    {% load static %}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101112">
@@ -12,7 +13,6 @@
     <link rel="icon" type="image/svg+xml" href="{% static 'pwa/icon-192.svg' %}">
     <link rel="apple-touch-icon" href="{% static 'pwa/icon-192.svg' %}">
     <title>{% block title %}DO IT NOW{% endblock %}</title>
-    {% load static %}
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <link rel="stylesheet" href="{% static 'css/ui-polish.css' %}">
 </head>
