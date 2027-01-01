@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · DO IT NOW{% endblock %}
+{% block breadcrumb %}GOALS / EDITOR{% endblock %}
+{% block content %}
+<section class="form-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> DEFINE THE OUTCOME</div>
+    <h1>{{ heading|default:"Create a goal" }}.</h1>
+    <p class="welcome-copy">Choose quantitative when progress is measurable. Choose qualitative when success is demonstrated through milestones and evidence.</p>
+    <form method="post" class="panel-form form-grid">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field-wrap {% if field.name == 'description' or field.name == 'purpose' or field.name == 'success_criteria' %}span-two{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="span-two form-actions"><button class="button-primary" type="submit">Save goal</button><a class="button-secondary" href="{% url 'goal_list' %}">Cancel</a></div>
+    </form>
+</section>
+{% endblock %}

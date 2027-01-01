@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101112">
+    <title>{% block title %}System response{% endblock %} · DO IT NOW</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20270101-error1">
+    <link rel="stylesheet" href="{% static 'css/ui-polish.css' %}">
+</head>
+<body class="error-page">
+    <main class="error-shell">
+        <a class="brand error-brand" href="/" aria-label="DO IT NOW home">
+            <span class="brand-mark">D</span>
+            <span class="brand-copy"><strong>DO IT NOW</strong><small>PERSONAL OPERATING SYSTEM</small></span>
+        </a>
+        <section class="error-panel">
+            <div class="eyebrow"><span class="eyebrow-line"></span>{% block eyebrow %}SYSTEM RESPONSE{% endblock %}</div>
+            <div class="error-code">{% block code %}000{% endblock %}</div>
+            <h1>{% block heading %}Request unavailable.{% endblock %}</h1>
+            <p>{% block description %}The application could not complete this request.{% endblock %}</p>
+            <div class="error-actions">
+                <a class="button-primary" href="/">Return to overview</a>
+            </div>
+        </section>
+        <footer class="error-footer"><span>DO IT NOW · BUILD WITH INTENTION</span><span>SECURITY ALWAYS</span></footer>
+    </main>
+</body>
+</html>

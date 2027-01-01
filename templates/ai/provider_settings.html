@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}AI Provider Settings · DO IT NOW{% endblock %}
+{% block breadcrumb %}SETTINGS / AI PROVIDERS{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div class="eyebrow"><span class="eyebrow-line"></span>MODEL CONFIGURATION · CREDENTIAL SECURITY</div>
+    <h1>Control the intelligence layer.</h1>
+    <p class="welcome-copy">Configure local and OpenAI-compatible providers. Only one provider can be enabled at a time. Every AI request uses that provider; if it fails, the request returns an error and can be retried after you resolve the issue. There is no automatic fallback or provider switching.</p>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div><span class="section-kicker">ACTIVE MODEL</span><h2>Current provider.</h2></div>
+        <span class="status-tag">{% if enabled_provider %}ENABLED{% else %}NO MODEL ENABLED{% endif %}</span>
+    </div>
+    {% if enabled_provider %}
+    <div class="metric-line"><span>Provider</span><strong>{{ enabled_provider.name }}</strong></div>
+    <div class="metric-line"><span>Model</span><strong>{{ enabled_provider.model }}</strong></div>
+    <div class="metric-line"><span>Endpoint type</span><strong>{{ enabled_provider.get_provider_type_display }}</strong></div>
+    {% else %}
+    <p class="form-footnote">No model is currently enabled. AI Chat and AI Analyst requests will return a clear configuration error until you enable one provider below.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-heading"><div><span class="section-kicker">PERSONAL DATA PERMISSIONS</span><h2>Journal context.</h2></div></div>
+    <p class="form-footnote">Off by default. When enabled, AI Analyst may retrieve up to the 10 most recent journal entries only when you explicitly select journal context for an individual analysis. General AI Chat never receives journal entries. Remote processing still requires a separate approval on each analysis request.</p>
+    <form method="post" action="{% url 'ai_journal_privacy_toggle' %}" class="compact-form">
+        {% csrf_token %}
+        <label><input type="checkbox" name="enabled" value="yes" {% if configuration.allow_journal_context_local %}checked{% endif %}> Allow AI Analyst to use recent journal entries for local analysis</label>
+        <button class="button-secondary" type="submit">Save journal permission</button>
+    </form>
+</section>
+
+<section class="section-heading">
+    <div><div class="section-kicker">REGISTERED PROVIDERS</div><h2>Provider inventory.</h2></div>
+</section>
+<div class="goal-grid">
+    {% for provider in providers %}
+    <article class="goal-card">
+        <div class="goal-card-top">
+            <span class="category-tag">{{ provider.get_provider_type_display }}</span>
+            <span class="status-tag">{% if provider.is_enabled %}ACTIVE{% else %}DISABLED{% endif %}</span>
+        </div>
+        <h2>{{ provider.name }}</h2>
+        <p>{{ provider.base_url }} · {{ provider.model }}</p>
+        <p class="form-footnote">{% if provider.has_api_key %}Encrypted API key configured{% else %}No API key stored{% endif %} · {% if provider.supports_streaming %}Streaming enabled{% else %}Non-streaming response{% endif %}</p>
+        <div class="row-actions">
+            <form method="post" action="{% url 'ai_provider_toggle_enabled' provider.pk %}">
+                {% csrf_token %}
+                <button class="{% if provider.is_enabled %}button-secondary{% else %}button-primary{% endif %}" type="submit">{% if provider.is_enabled %}Disable{% else %}Enable this provider{% endif %}</button>
+            </form>
+            <a class="text-link" href="{% url 'ai_provider_settings' %}?edit={{ provider.pk }}">Edit</a>
+            <form method="post" action="{% url 'ai_provider_test' provider.pk %}">
+                {% csrf_token %}
+                <button class="text-button" type="submit">Test connection</button>
+            </form>
+        </div>
+        {% if not provider.is_enabled %}
+        <p class="form-footnote">Enabling this provider will automatically disable the currently active provider.</p>
+        {% endif %}
+    </article>
+    {% empty %}
+    <div class="empty-state panel">No providers configured.</div>
+    {% endfor %}
+</div>
+
+<section class="section-heading">
+    <div><div class="section-kicker">PROVIDER CONFIGURATION</div><h2>{% if editing %}Edit {{ editing.name }}.{% else %}Add a provider.{% endif %}</h2></div>
+</section>
+<form method="post" class="panel compact-form">
+    {% csrf_token %}
+    {% if editing %}<input type="hidden" name="provider_id" value="{{ editing.pk }}">{% endif %}
+    {% if not editing %}<p class="form-footnote">New providers are saved disabled. Enable one explicitly from the provider inventory.</p>{% endif %}
+    {% for field in form %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="form-footnote">{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+    {% endfor %}
+    <button class="button-primary" type="submit">Save provider</button>
+    {% if editing %}<a class="text-link" href="{% url 'ai_provider_settings' %}">Cancel editing</a>{% endif %}
+</form>
+
+<section class="foundation-note">
+    <span class="note-mark">!</span>
+    <div><strong>Security boundary</strong><p>Ollama is restricted to loopback HTTP. OpenAI-compatible providers must use HTTPS and resolve to public IP addresses. Redirects to other hosts are rejected. Sensitive journal analysis and personal assessments still require explicit approval before remote processing. Keep the credential-encryption key outside PostgreSQL and back it up securely; losing it makes stored API keys unrecoverable.</p></div>
+</section>
+{% endblock %}

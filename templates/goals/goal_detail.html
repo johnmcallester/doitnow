@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ goal.title }} · DO IT NOW{% endblock %}
+{% block breadcrumb %}GOALS / DETAIL{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span>{{ goal.get_category_display|upper }} · {{ goal.plan.year }}</div><h1>{{ goal.title }}</h1><p class="welcome-copy">{{ goal.description|default:goal.purpose }}</p></section>
+<section class="panel goal-summary">
+    <div class="summary-top"><span class="category-tag">{{ goal.get_goal_type_display }}</span><span class="status-tag">{{ goal.get_status_display|upper }}</span></div>
+    <div class="progress-large">{{ goal.progress_percent }}<small>%</small></div><div class="progress-track"><span style="width: {{ goal.progress_percent }}%"></span></div>
+    <p>{{ goal.success_criteria }}</p><div class="summary-meta"><span>Priority {{ goal.priority }}/5</span><span>{% if goal.deadline %}Due {{ goal.deadline }}{% else %}No deadline{% endif %}</span></div>
+    {% if goal.plan.status == "active" and goal.status != "archived" %}<div class="form-actions"><a class="button-secondary" href="{% url 'goal_edit' goal.pk %}">Edit goal</a><form method="post" action="{% url 'goal_archive' goal.pk %}">{% csrf_token %}<button class="button-secondary" type="submit">Archive</button></form></div>{% else %}<p class="form-footnote">This record is archived and read-only.</p>{% endif %}
+</section>
+{% if goal.goal_type == "quantitative" and goal.plan.status == "active" and goal.status == "active" %}
+<section class="panel" style="margin:1.5rem 0"><div class="panel-heading"><div><span class="section-kicker">EXECUTION LOG</span><h2>Record progress</h2></div></div><form method="post" action="{% url 'progress_add' goal.pk %}" class="compact-form">{% csrf_token %}<label for="progress-value">Current {{ goal.unit }}</label><input class="form-control" id="progress-value" name="value" type="number" step="0.01" required value="{{ goal.current_value }}"><label for="progress-note">What changed?</label><textarea class="form-control" id="progress-note" name="note" rows="2"></textarea><button class="button-primary" type="submit">Record update</button></form></section>
+{% endif %}
+{% if goal.goal_type == "quantitative" %}
+<section class="panel" style="margin:1.5rem 0"><div class="panel-heading"><div><span class="section-kicker">APPEND-ONLY HISTORY</span><h2>Progress updates</h2></div></div>{% for record in goal.progress_records.all %}<div class="metric-line"><span>{{ record.recorded_at|date:"j M Y, H:i" }} · {{ record.note|default:"No note" }}</span><strong>{{ record.value }} {{ goal.unit }}</strong></div>{% empty %}<p class="empty-state">No progress updates recorded yet.</p>{% endfor %}</section>
+{% endif %}
+<div class="content-grid two-column detail-sections">
+{% if goal.goal_type == "quantitative" %}
+<section class="panel">
+    <div class="panel-heading"><div><span class="section-kicker">MEASURE</span><h2>Primary metric</h2></div></div>
+    <div class="metric-line"><span>Baseline</span><strong>{{ goal.baseline }} {{ goal.unit }}</strong></div><div class="metric-line"><span>Current</span><strong>{{ goal.current_value }} {{ goal.unit }}</strong></div><div class="metric-line"><span>Target</span><strong>{{ goal.target }} {{ goal.unit }}</strong></div>
+    <div class="panel-heading subheading"><div><span class="section-kicker">KEY RESULTS</span><h2>Supporting outcomes</h2></div></div>
+    {% for item in goal.key_results.all %}<div class="metric-line"><span>{{ item.title }} · {{ item.progress_percent }}%</span><strong>{{ item.current_value }} / {{ item.target }} {{ item.unit }}</strong></div>{% empty %}<p class="empty-state">No supporting key results added.</p>{% endfor %}
+    {% if goal.plan.status == "active" and goal.status != "archived" %}<form method="post" action="{% url 'key_result_add' goal.pk %}" class="panel-form compact-form">{% csrf_token %}<h3>Add key result</h3>{% for field in key_result_form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}<button class="button-primary" type="submit">Add key result</button></form>{% endif %}
+</section>
+{% else %}
+<section class="panel">
+    <div class="panel-heading"><div><span class="section-kicker">MILESTONES</span><h2>Evidence of progress</h2></div></div>
+    {% for item in goal.milestones.all %}<div class="milestone-row"><div><strong>{{ item.title }}</strong><p>{{ item.description }}{% if item.evidence %}<br><span class="evidence-text">Evidence: {{ item.evidence }}</span>{% endif %}</p></div>{% if goal.plan.status == "active" and goal.status != "archived" %}<form method="post" action="{% url 'milestone_toggle' item.pk %}">{% csrf_token %}<button class="text-button" type="submit">{% if item.is_completed %}Reopen{% else %}Complete{% endif %}</button></form>{% endif %}</div>{% empty %}<p class="empty-state">No milestones yet. Define the first observable step.</p>{% endfor %}
+    {% if goal.plan.status == "active" and goal.status != "archived" %}<form method="post" action="{% url 'milestone_add' goal.pk %}" class="panel-form compact-form">{% csrf_token %}<h3>Add milestone</h3>{% for field in milestone_form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}<button class="button-primary" type="submit">Add milestone</button></form>{% endif %}
+</section>
+{% endif %}
+<section class="panel"><div class="panel-heading"><div><span class="section-kicker">INTENT</span><h2>Why this matters</h2></div></div><p class="prose">{{ goal.purpose|default:"No purpose recorded yet." }}</p><div class="metric-line"><span>Annual plan</span><strong>{{ goal.plan.title }}</strong></div><div class="metric-line"><span>Created</span><strong>{{ goal.created_at|date:"j M Y" }}</strong></div></section>
+</div>
+{% endblock %}

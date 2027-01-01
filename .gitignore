@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Local environment overrides (keep the committed example file)
+.env.*
+!.env.example
+
+# Database exports and local backups
+*.sql
+*.sql.gz
+*.dump
+*.backup
+*.dump.enc
+/backups/
+
+# Local application state
+/instance/
