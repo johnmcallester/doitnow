@@ -212,3 +212,93 @@ label { line-height: 1.6; }
 @media (max-width: 700px) {
     .message-stack { top: 10px; right: 10px; width: calc(100vw - 20px); padding: 0; }
 }
+
+
+/* Consistent action styling for links and submit buttons used across workflows. */
+.button-link {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 15px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 0;
+    background: rgba(185,154,90,.12);
+    color: var(--gold-bright);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.button-link:hover {
+    border-color: var(--gold);
+    background: rgba(185,154,90,.2);
+    color: #ead7a8;
+}
+.button-link:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+}
+button.button-link:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* Journal search: keep the field and action aligned as one toolbar. */
+.search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+}
+.search-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+@media (max-width: 480px) {
+    .search-row { align-items: stretch; }
+}
+
+/* Keep checkbox controls and their labels together instead of on separate lines. */
+form p:has(input[type="checkbox"]) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+form p:has(input[type="checkbox"]) > br { display: none; }
+form p:has(input[type="checkbox"]) > label {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+}
+form ul:has(input[type="checkbox"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 6px 0;
+    padding: 0;
+    list-style: none;
+}
+form ul:has(input[type="checkbox"]) li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+form ul:has(input[type="checkbox"]) label,
+.choice-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+form ul:has(input[type="checkbox"]) input[type="checkbox"],
+.choice-label input[type="checkbox"] {
+    flex: 0 0 15px;
+    margin: 0;
+}
