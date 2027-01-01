@@ -74,11 +74,16 @@ python manage.py createsuperuser
 
 Use a unique username and a strong password of at least 12 characters. Public self-registration is intentionally disabled; this is a single-user local application.
 
-## 6. Start the application
+## 6. Collect static assets and start the application
+
+Static assets are served by WhiteNoise because this project defaults to `DEBUG=False`, including when running the local server. Collect them before starting Django:
 
 ```bash
+python manage.py collectstatic --noinput
 python manage.py runserver 127.0.0.1:8000
 ```
+
+When CSS or JavaScript files change, run `collectstatic` again. WhiteNoise serves the collected files from `STATIC_ROOT`; it does not serve directly from `static/` in production mode.
 
 Open http://127.0.0.1:8000 and sign in with the owner account. The development server binds to loopback; it is not exposed to the LAN.
 
