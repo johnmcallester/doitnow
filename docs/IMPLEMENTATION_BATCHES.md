@@ -8,7 +8,7 @@ Related sprints are grouped into coherent implementation batches to reduce setup
 | B | Sprints 1 + 2 | Secure single-user identity, annual plans, goal management |
 | C | Sprints 3 + 4 | Execution/accountability and private journaling |
 | D | Sprints 5 + 6 | Reviews/analytics and local AI analyst/chat |
-| E | Sprint 7 | Configurable providers, selective fallback, release hardening |
+| E | Sprint 7 | Configurable providers, single active model, release hardening |
 
 ## Batch B acceptance gate
 
@@ -72,9 +72,9 @@ Implementation can proceed in larger batches without requiring intermediate comm
 - The initial local Ollama provider is created automatically and restricted to loopback HTTP.
 - OpenAI-compatible remote endpoints require HTTPS, reject embedded credentials/query/fragment, resolve only to public IP addresses, and cannot redirect requests to another host.
 - Provider connection tests query model availability; unsupported streaming capability is surfaced rather than assumed.
-- Primary and fallback providers must differ. Provider selection and cloud-fallback enable/disable actions require authenticated POST requests.
-- General chat and goal analysis may automatically use a configured remote fallback only when cloud fallback is enabled.
-- Journal analysis, personal assessments, and periodic reviews require explicit approval before any remote primary or fallback processing. Journal content is never included in general chat or goal analysis.
+- At most one provider can be enabled. Enabling a provider disables the previously enabled provider; disabling the active provider leaves no provider enabled. The database enforces this invariant and the toggle uses authenticated POST requests.
+- Every AI operation uses the single enabled provider. Provider failure returns a clear error; no automatic fallback or provider switching occurs.
+- Journal analysis, personal assessments, and periodic reviews require explicit approval before sending context to a remote enabled provider. Journal content is never included in general chat or goal analysis.
 - Provider changes/fallback events are logged as metadata only; prompts, responses, and API keys are excluded from logs.
-- Tests cover credential encryption, endpoint policy, ownership, fallback disabled/enabled behavior, and explicit approval requirements.
+- Tests cover credential encryption, endpoint policy, ownership, single-enabled-provider enforcement, no-fallback failure handling, and explicit approval requirements.
 - Encrypted backup/restore commands and automated tests are implemented; a real backup/restore smoke test and final release security review remain local operational acceptance steps before release.
