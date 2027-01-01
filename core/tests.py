@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import Client, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from core import views
@@ -53,7 +53,7 @@ class CustomErrorPageTests(TestCase):
         ]
         for view, status, template in cases:
             with self.subTest(status=status):
-                response = view(self.client.get("/"))
+                response = view(RequestFactory().get("/"))
                 self.assertEqual(response.status_code, status)
                 self.assertTemplateUsed(response, template)
                 self.assertNotContains(response, "Traceback", status_code=status)
