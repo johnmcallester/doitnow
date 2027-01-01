@@ -36,24 +36,20 @@
             </div>
             <a class="thread-title-link" href="{% url 'ai_conversation' conversation.pk %}">{{ conversation.title }}</a>
             <p class="thread-summary">{{ conversation.message_count }} message{{ conversation.message_count|pluralize }}</p>
-            <div class="thread-rename">
-                <form method="post" action="{% url 'ai_conversation_rename' conversation.pk %}">
-                    {% csrf_token %}
-                    <label class="sr-only" for="thread-title-{{ conversation.pk }}">New title</label>
-                    <input id="thread-title-{{ conversation.pk }}" type="text" name="title" value="{{ conversation.title }}" maxlength="160" required aria-label="Rename {{ conversation.title }}">
-                    <button class="text-button" type="submit">Save name</button>
-                </form>
-            </div>
         </div>
-        <div class="thread-actions">
-            <form method="post" action="{% url 'ai_conversation_pin' conversation.pk %}">
-                {% csrf_token %}
-                <button class="button-secondary" type="submit">{% if conversation.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
-            </form>
-            <form method="post" action="{% url 'ai_conversation_delete' conversation.pk %}" onsubmit="return confirm('Delete this conversation and all its messages? This cannot be undone.');">
-                {% csrf_token %}
-                <button class="thread-delete" type="submit">Delete</button>
-            </form>
+        <div class="thread-menu-wrap">
+            <button class="thread-menu-trigger" type="button" aria-label="Actions for {{ conversation.title }}" aria-haspopup="menu" aria-expanded="false">
+                <span aria-hidden="true">···</span>
+            </button>
+            <div class="thread-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-rename-url="{% url 'ai_conversation_rename' conversation.pk %}" data-current-title="{{ conversation.title|escape }}" data-thread-title="{{ conversation.title|escape }}">Rename</button>
+                <form method="post" action="{% url 'ai_conversation_pin' conversation.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" role="menuitem">{% if conversation.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+                </form>
+                <div class="thread-menu-divider" aria-hidden="true"></div>
+                <button class="thread-menu-danger" type="button" role="menuitem" data-delete-url="{% url 'ai_conversation_delete' conversation.pk %}" data-thread-title="{{ conversation.title|escape }}">Delete</button>
+            </div>
         </div>
     </article>
     {% empty %}
@@ -61,5 +57,30 @@
         {% if query %}No conversations or messages matched “{{ query }}”.{% else %}No conversations yet. Start a thread to begin.{% endif %}
     </div>
     {% endfor %}
+</div>
+
+<div class="thread-dialog-backdrop" data-thread-dialog-backdrop hidden>
+    <section class="thread-dialog" role="dialog" aria-modal="true" aria-labelledby="threadDialogTitle" aria-describedby="threadDialogDescription" tabindex="-1">
+        <div class="thread-dialog-eyebrow">CONVERSATION MANAGEMENT</div>
+        <h2 id="threadDialogTitle">Rename conversation</h2>
+        <p id="threadDialogDescription">Choose a clear title so this conversation is easy to find later.</p>
+        <form data-rename-form method="post" hidden>
+            {% csrf_token %}
+            <label for="threadRenameInput">Conversation title</label>
+            <input id="threadRenameInput" name="title" type="text" maxlength="160" required autocomplete="off">
+            <div class="thread-dialog-actions">
+                <button class="button-secondary" type="button" data-dialog-cancel>Cancel</button>
+                <button class="button-primary" type="submit">Save changes</button>
+            </div>
+        </form>
+        <form data-delete-form method="post" hidden>
+            {% csrf_token %}
+            <p class="thread-delete-warning">This permanently deletes <strong data-delete-title></strong> and all messages in it. This action cannot be undone.</p>
+            <div class="thread-dialog-actions">
+                <button class="button-secondary" type="button" data-dialog-cancel>Cancel</button>
+                <button class="thread-dialog-confirm-delete" type="submit">Delete conversation</button>
+            </div>
+        </form>
+    </section>
 </div>
 {% endblock %}
