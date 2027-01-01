@@ -15,7 +15,7 @@ The CI workflow explicitly checks out the branch ref for reliable verification o
 - Weekly, monthly, quarterly, and annual reviews with deterministic metrics and category visualization.
 - Persistent AI chat threads and streaming responses through local Ollama / Qwen3 4B.
 - AI Analyst context limited to goal, progress, and accountability data by default; optional journal retrieval requires a separate setting and per-request selection, with explicit approval for remote processing.
-- Configurable OpenAI-compatible providers, encrypted API-key storage, connection tests, and selective fallback controls.
+- Configurable OpenAI-compatible providers, encrypted API-key storage, connection tests, and a single-enabled-provider policy. Provider failures return an error; no automatic fallback is performed.
 - Fernet-encrypted PostgreSQL backup and explicit-confirmation restore management commands.
 
 Do not treat a batch as release-verified until its CI run, local PostgreSQL migration/test workflow, and required local Ollama/provider smoke tests pass. The pull requests are intentionally stacked; integrate them in dependency order.
