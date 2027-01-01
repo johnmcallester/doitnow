@@ -24,7 +24,7 @@
         <label for="chatPrompt">Message</label>
         <textarea id="chatPrompt" class="form-control" rows="3" maxlength="12000" required placeholder="What do you want to think through?"></textarea>
         <div class="chat-actions">
-            <span id="chatStatus" class="form-footnote">{% if remote %}Remote primary provider{% else %}Local primary provider{% endif %} · fallback policy applies on failure</span>
+            <span id="chatStatus" class="form-footnote">{% if remote %}Remote provider{% else %}Local provider{% endif %}</span>
             <button id="chatSend" class="button-primary" type="submit">Send message</button>
         </div>
     </form>
@@ -98,7 +98,7 @@
                     if (raw === "[DONE]") continue;
                     const data = JSON.parse(raw);
                     if (data.provider) {
-                        status.textContent = (data.remote ? "Remote" : "Local") + " provider: " + data.provider + (data.fallback ? " · fallback" : "");
+                        status.textContent = (data.remote ? "Remote" : "Local") + " provider: " + data.provider;
                     }
                     if (data.token) {
                         if (typing.isConnected) typing.remove();
