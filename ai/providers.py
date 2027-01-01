@@ -52,11 +52,14 @@ def validate_provider_url(provider_type, base_url, resolve_dns=True):
 
 
 def ensure_ai_configuration():
+    # Create the default local provider as active only when no other provider is active.
+    has_enabled_provider = Provider.objects.filter(is_enabled=True).exists()
     Provider.objects.get_or_create(
         name="Local Ollama",
         defaults={"provider_type": Provider.ProviderType.OLLAMA,
                   "base_url": settings.DOITNOW_OLLAMA_BASE_URL,
-                  "model": settings.DOITNOW_OLLAMA_MODEL, "is_enabled": True},
+                  "model": settings.DOITNOW_OLLAMA_MODEL,
+                  "is_enabled": not has_enabled_provider},
     )
     configuration, _ = AIConfiguration.objects.get_or_create(pk=1)
     return configuration
