@@ -127,6 +127,7 @@ class ProviderSettingsTests(TestCase):
         self.assertFalse(remote.is_enabled)
 
     def test_no_enabled_provider_returns_clear_error(self):
+        ensure_ai_configuration()
         Provider.objects.filter(is_enabled=True).update(is_enabled=False)
         stream = stream_chat([{"role": "user", "content": "hello"}])
         with self.assertRaisesRegex(RuntimeError, "No AI provider is enabled"):
