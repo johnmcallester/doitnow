@@ -17,12 +17,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def _open_without_redirects(request, timeout):
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect).open(request, timeout=timeout)
+
 SENSITIVE_OPERATIONS = {"journal_analysis", "personal_assessment", "periodic_review"}
-AUTO_FALLBACK_OPERATIONS = {"general_chat", "goal_analysis"}
+ALLOWED_OPERATIONS = {"general_chat", "goal_analysis"} | SENSITIVE_OPERATIONS
 
 
-def operation_requires_approval(operation, fallback_provider):
-    return operation in SENSITIVE_OPERATIONS and fallback_provider.provider_type != Provider.ProviderType.OLLAMA
+def operation_requires_approval(operation, provider):
+    return operation in SENSITIVE_OPERATIONS and provider.provider_type != Provider.ProviderType.OLLAMA
 
 
 def validate_provider_url(provider_type, base_url, resolve_dns=True):
@@ -51,17 +52,18 @@ def validate_provider_url(provider_type, base_url, resolve_dns=True):
 
 
 def ensure_ai_configuration():
-    provider, _ = Provider.objects.get_or_create(
+    Provider.objects.get_or_create(
         name="Local Ollama",
         defaults={"provider_type": Provider.ProviderType.OLLAMA,
                   "base_url": settings.DOITNOW_OLLAMA_BASE_URL,
                   "model": settings.DOITNOW_OLLAMA_MODEL, "is_enabled": True},
     )
-    configuration, _ = AIConfiguration.objects.get_or_create(pk=1, defaults={"primary_provider": provider})
-    if configuration.primary_provider_id is None:
-        configuration.primary_provider = provider
-        configuration.save(update_fields=["primary_provider", "updated_at"])
+    configuration, _ = AIConfiguration.objects.get_or_create(pk=1)
     return configuration
+
+
+def get_enabled_provider():
+    return Provider.objects.filter(is_enabled=True).first()
 
 
 def _auth_headers(provider):
@@ -131,38 +133,19 @@ def _provider_stream(provider, messages):
 
 
 def stream_chat(messages, *, operation="general_chat", approval_granted=False):
-    if operation not in AUTO_FALLBACK_OPERATIONS and operation not in SENSITIVE_OPERATIONS:
+    if operation not in ALLOWED_OPERATIONS:
         raise RuntimeError("LLM processing is not enabled for this operation.")
-    configuration = ensure_ai_configuration()
-    primary = configuration.primary_provider
-    if primary is None or not primary.is_enabled:
-        raise RuntimeError("No enabled primary LLM provider is configured.")
-    if operation_requires_approval(operation, primary) and not approval_granted:
+    ensure_ai_configuration()
+    provider = get_enabled_provider()
+    if provider is None:
+        raise RuntimeError("No AI provider is enabled. Enable one provider in AI Settings before sending a request.")
+    if operation_requires_approval(operation, provider) and not approval_granted:
         raise RuntimeError("This operation requires your explicit approval before sending its context to a remote provider.")
-    emitted = False
-    yield {"provider": primary.name, "remote": primary.provider_type != Provider.ProviderType.OLLAMA, "fallback": False}
+
+    yield {"provider": provider.name, "remote": provider.provider_type != Provider.ProviderType.OLLAMA}
     try:
-        for token in _provider_stream(primary, messages):
-            emitted = True
-            yield {"token": token}
-        return
-    except RuntimeError:
-        logger.warning("LLM primary provider failed. operation=%s primary_id=%s", operation, primary.pk)
-        if emitted:
-            raise RuntimeError("The primary provider stream was interrupted. Retry the request; automatic fallback was not attempted after partial output.")
-    fallback = configuration.fallback_provider
-    if fallback is None or not fallback.is_enabled:
-        raise RuntimeError("The primary provider failed and no enabled fallback provider is configured.")
-    if operation_requires_approval(operation, fallback) and not approval_granted:
-        raise RuntimeError("This operation requires your explicit approval before sending its context to a remote provider.")
-    if operation not in AUTO_FALLBACK_OPERATIONS and operation not in SENSITIVE_OPERATIONS:
-        raise RuntimeError("Automatic fallback is not permitted for this operation.")
-    if fallback.provider_type != Provider.ProviderType.OLLAMA and not configuration.cloud_fallback_enabled:
-        raise RuntimeError("Cloud fallback is disabled. Enable it in Settings or retry with the primary provider.")
-    logger.warning("LLM fallback selected after primary failure. operation=%s primary_id=%s fallback_id=%s", operation, primary.pk, fallback.pk)
-    yield {"provider": fallback.name, "remote": fallback.provider_type != Provider.ProviderType.OLLAMA, "fallback": True}
-    try:
-        for token in _provider_stream(fallback, messages):
+        for token in _provider_stream(provider, messages):
             yield {"token": token}
     except RuntimeError as exc:
-        raise RuntimeError("Both the primary and fallback LLM requests failed. Your message remains saved for retry.") from exc
+        logger.warning("Enabled LLM provider failed. operation=%s provider_id=%s", operation, provider.pk)
+        raise RuntimeError("The enabled AI provider failed. No fallback is configured. Check its connection and retry.") from exc
