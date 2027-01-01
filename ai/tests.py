@@ -49,14 +49,21 @@ class LocalAITests(TestCase):
         self.assertEqual(response.status_code,302)
         self.assertEqual(Conversation.objects.filter(owner=self.user).count(),1)
 
+    def test_conversation_history_does_not_shadow_django_flash_messages(self):
+        conversation=Conversation.objects.create(owner=self.user)
+        chat_message=ChatMessage.objects.create(conversation=conversation,role=ChatMessage.Role.ASSISTANT,content="**Formatted answer**")
+        response=self.client.get(reverse("ai_conversation",args=[conversation.pk]))
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(list(response.context["chat_messages"]),[chat_message])
+        self.assertIn("messages",response.context)
+        self.assertNotContains(response,"ChatMessage object")
+
     def test_analyst_journal_context_requires_setting_permission(self):
-        from execution.models import JournalEntry
         JournalEntry.objects.create(content="Private journal note")
         response=self.client.post(reverse("ai_analyst_stream"),data='{"message":"Assess this","include_journal":true}',content_type="application/json")
         self.assertEqual(response.status_code,403)
     @patch("ai.views.stream_chat", return_value=iter([{"provider":"Local Ollama","remote":False},{"token":"Analysis"}]))
     def test_analyst_journal_context_requires_per_request_remote_approval(self, mocked):
-        from execution.models import JournalEntry
         JournalEntry.objects.create(content="Selected private journal note")
         config=AIConfiguration.objects.create()
         config.allow_journal_context_local=True
