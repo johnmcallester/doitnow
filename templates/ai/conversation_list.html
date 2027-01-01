@@ -35,7 +35,7 @@
                 <span class="status-tag">{{ conversation.updated_at|date:"j M Y · H:i" }}</span>
             </div>
             <a class="thread-title-link" href="{% url 'ai_conversation' conversation.pk %}">{{ conversation.title }}</a>
-            <p class="thread-summary">{{ conversation.messages.count }} message{{ conversation.messages.count|pluralize }}</p>
+            <p class="thread-summary">{{ conversation.message_count }} message{{ conversation.message_count|pluralize }}</p>
             <div class="thread-rename">
                 <form method="post" action="{% url 'ai_conversation_rename' conversation.pk %}">
                     {% csrf_token %}
