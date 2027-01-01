@@ -1,1 +1,132 @@
-{% extends "base.html" %}{% block title %}AI Analyst · DO IT NOW{% endblock %}{% block breadcrumb %}AI ANALYST{% endblock %}{% block content %}<section class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span>GOALS + EXECUTION DATA · {% if remote %}REMOTE{% else %}LOCAL{% endif %} PROVIDER</div><h1>Interrogate the evidence.</h1><p class="welcome-copy">The analyst receives goal details, recent progress records and unresolved accountability events. Journal text is excluded by default. You can opt in to recent entries with a separate local permission and per-request selection.</p></section><section class="panel chat-panel"><div id="analystMessages" class="chat-messages"><article class="chat-message assistant"><small>Analyst scope</small><p>Ask about goal prioritization, stagnation, progress patterns, or corrective actions. The model cannot modify your records.</p></article></div><form id="analystForm" class="compact-form" data-url="{% url 'ai_analyst_stream' %}">{% csrf_token %}<label for="analystPrompt">What should the analyst examine?</label><textarea id="analystPrompt" class="form-control" rows="3" maxlength="8000" required placeholder="Identify my most stagnant goals and propose a realistic corrective sequence."></textarea><label><input type="checkbox" id="includeJournal"> Include up to 10 recent journal entries (requires permission in AI Settings)</label><label><input type="checkbox" id="approveRemoteJournal"> I explicitly approve sending selected journal entries to a remote provider for this request, if remote processing is needed</label><div class="form-footnote">Journal context is excluded unless selected. Remote journal processing requires this separate per-request approval; general AI Chat never receives journal entries.</div><div class="chat-actions"><span id="analystStatus" class="form-footnote">{% if remote %}Remote primary provider · journal excluded{% else %}Local primary provider · journal excluded{% endif %}</span><button id="analystSend" class="button-primary" type="submit">Analyze</button></div></form></section><script>{% verbatim %}const form=document.getElementById("analystForm"),box=document.getElementById("analystMessages"),prompt=document.getElementById("analystPrompt"),status=document.getElementById("analystStatus"),send=document.getElementById("analystSend"),includeJournal=document.getElementById("includeJournal"),approveRemoteJournal=document.getElementById("approveRemoteJournal");function add(role,text){const a=document.createElement("article");a.className="chat-message "+role;const s=document.createElement("small");s.textContent=role==="user"?"You":"Local Analyst";const p=document.createElement("p");p.textContent=text;a.append(s,p);box.append(a);return p;}form.addEventListener("submit",async e=>{e.preventDefault();const message=prompt.value.trim();if(!message)return;prompt.value="";send.disabled=true;add("user",message);const out=add("assistant","");status.textContent="Analyzing local goal data…";try{const res=await fetch(form.dataset.url,{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":form.querySelector("[name=csrfmiddlewaretoken]").value},body:JSON.stringify({message,include_journal:includeJournal.checked,approve_remote_journal:approveRemoteJournal.checked})});if(!res.ok){let problem={};try{problem=await res.json();}catch(e){}throw new Error(problem.error||"Request failed ("+res.status+").");}const reader=res.body.getReader(),decoder=new TextDecoder();let buffer="";while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const parts=buffer.split("\n\n");buffer=parts.pop();for(const part of parts){const line=part.split("\n").find(x=>x.startsWith("data: "));if(!line)continue;const raw=line.slice(6);if(raw==="[DONE]")continue;const data=JSON.parse(raw);if(data.provider)status.textContent=(data.remote?"Remote":"Local")+" provider: "+data.provider+(data.fallback?" · fallback":"");if(data.token)out.textContent+=data.token;if(data.error)throw new Error(data.error);}}status.textContent="Analysis complete · provider shown above";}catch(err){out.textContent=err.message;status.textContent="Analysis failed";}finally{send.disabled=false;}});{% endverbatim %}</script>{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Analyst · DO IT NOW{% endblock %}
+{% block breadcrumb %}AI ANALYST{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div class="eyebrow"><span class="eyebrow-line"></span>GOALS + EXECUTION DATA · {% if remote %}REMOTE{% else %}LOCAL{% endif %} PROVIDER</div>
+    <h1>Interrogate the evidence.</h1>
+    <p class="welcome-copy">The analyst receives goal details, recent progress records and unresolved accountability events. Journal text is excluded by default. You can opt in to recent entries with a separate local permission and per-request selection.</p>
+</section>
+<section class="panel chat-panel">
+    <div id="analystMessages" class="chat-messages" aria-live="polite">
+        <article class="chat-message assistant">
+            <small>Analyst scope</small>
+            <div class="chat-content">Ask about goal prioritization, stagnation, progress patterns, or corrective actions. The model cannot modify your records.</div>
+        </article>
+    </div>
+    <form id="analystForm" class="compact-form" data-url="{% url 'ai_analyst_stream' %}">
+        {% csrf_token %}
+        <label for="analystPrompt">What should the analyst examine?</label>
+        <textarea id="analystPrompt" class="form-control" rows="3" maxlength="8000" required placeholder="Identify my most stagnant goals and propose a realistic corrective sequence."></textarea>
+        <label class="choice-label"><input type="checkbox" id="includeJournal"> Include up to 10 recent journal entries (requires permission in AI Settings)</label>
+        <label class="choice-label"><input type="checkbox" id="approveRemoteJournal"> I explicitly approve sending selected journal entries to a remote provider for this request, if remote processing is needed</label>
+        <div class="form-footnote">Journal context is excluded unless selected. Remote journal processing requires this separate per-request approval; general AI Chat never receives journal entries.</div>
+        <div class="chat-actions">
+            <span id="analystStatus" class="form-footnote">{% if remote %}Remote primary provider · journal excluded{% else %}Local primary provider · journal excluded{% endif %}</span>
+            <button id="analystSend" class="button-primary" type="submit">Analyze</button>
+        </div>
+    </form>
+</section>
+<script src="{% static 'js/markdown.js' %}"></script>
+<script>
+(() => {
+    const form = document.getElementById("analystForm");
+    const box = document.getElementById("analystMessages");
+    const prompt = document.getElementById("analystPrompt");
+    const status = document.getElementById("analystStatus");
+    const send = document.getElementById("analystSend");
+    const includeJournal = document.getElementById("includeJournal");
+    const approveRemoteJournal = document.getElementById("approveRemoteJournal");
+    const chatUI = window.DoItNowChatUI;
+
+    function add(role, text) {
+        const article = document.createElement("article");
+        article.className = "chat-message " + role;
+        const label = document.createElement("small");
+        label.textContent = role === "user" ? "You" : "Local Analyst";
+        const content = document.createElement("div");
+        content.className = "chat-content";
+        content.textContent = text;
+        article.append(label, content);
+        box.append(article);
+        box.scrollTop = box.scrollHeight;
+        return { article, content };
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const message = prompt.value.trim();
+        if (!message || send.disabled) return;
+        prompt.value = "";
+        send.disabled = true;
+        add("user", message);
+        const responseMessage = add("assistant", "");
+        const typing = chatUI.createTypingIndicator("AI analyst is thinking");
+        responseMessage.article.append(typing);
+        status.textContent = "Analyzing your request…";
+        box.scrollTop = box.scrollHeight;
+        let answer = "";
+
+        try {
+            const response = await fetch(form.dataset.url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": form.querySelector("[name=csrfmiddlewaretoken]").value
+                },
+                body: JSON.stringify({
+                    message,
+                    include_journal: includeJournal.checked,
+                    approve_remote_journal: approveRemoteJournal.checked
+                })
+            });
+            if (!response.ok) {
+                let problem = {};
+                try { problem = await response.json(); } catch (_) {}
+                throw new Error(problem.error || "Request failed (" + response.status + ").");
+            }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const events = buffer.split("\n\n");
+                buffer = events.pop();
+                for (const eventText of events) {
+                    const line = eventText.split("\n").find(item => item.startsWith("data: "));
+                    if (!line) continue;
+                    const raw = line.slice(6);
+                    if (raw === "[DONE]") continue;
+                    const data = JSON.parse(raw);
+                    if (data.provider) {
+                        status.textContent = (data.remote ? "Remote" : "Local") + " provider: " + data.provider + (data.fallback ? " · fallback" : "");
+                    }
+                    if (data.token) {
+                        if (typing.isConnected) typing.remove();
+                        answer += data.token;
+                        responseMessage.content.innerHTML = chatUI.renderMarkdown(answer);
+                        box.scrollTop = box.scrollHeight;
+                    }
+                    if (data.error) throw new Error(data.error);
+                }
+            }
+            if (typing.isConnected) typing.remove();
+            status.textContent = "Analysis complete · provider shown above";
+        } catch (error) {
+            if (typing.isConnected) typing.remove();
+            responseMessage.content.textContent = error.message;
+            responseMessage.article.classList.add("chat-error");
+            status.textContent = "Analysis failed";
+        } finally {
+            send.disabled = false;
+            prompt.focus();
+            box.scrollTop = box.scrollHeight;
+        }
+    });
+})();
+</script>
+{% endblock %}
