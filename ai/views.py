@@ -6,14 +6,27 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .models import ChatMessage, Conversation
 from .services import SYSTEM_PROMPT, analyst_context, stream_chat
-from .providers import ensure_ai_configuration
+from .providers import ensure_ai_configuration, get_enabled_provider
+
+
+def _provider_display_context():
+    ensure_ai_configuration()
+    provider = get_enabled_provider()
+    return {
+        "model": provider.model if provider else "No model enabled",
+        "provider": provider.name if provider else "No provider enabled",
+        "remote": bool(provider and provider.provider_type != "ollama"),
+    }
+
 
 @login_required
 def conversation_list(request):
     conversations = Conversation.objects.filter(owner=request.user)
-    config = ensure_ai_configuration()
-    provider = config.primary_provider
-    return render(request, "ai/conversation_list.html", {"conversations": conversations, "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
+    return render(request, "ai/conversation_list.html", {
+        "conversations": conversations,
+        **_provider_display_context(),
+    })
+
 
 @login_required
 @require_POST
@@ -21,13 +34,17 @@ def conversation_create(request):
     conversation = Conversation.objects.create(owner=request.user)
     return redirect("ai_conversation", pk=conversation.pk)
 
+
 @login_required
 def conversation_detail(request, pk):
     conversation = get_object_or_404(Conversation, pk=pk, owner=request.user)
-    config = ensure_ai_configuration()
-    provider = config.primary_provider
     # Do not shadow Django's messages context processor: the base template uses it for flash notifications.
-    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "chat_messages": conversation.messages.all(), "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
+    return render(request, "ai/conversation_detail.html", {
+        "conversation": conversation,
+        "chat_messages": conversation.messages.all(),
+        **_provider_display_context(),
+    })
+
 
 @login_required
 def conversation_stream(request, pk):
@@ -59,27 +76,28 @@ def conversation_stream(request, pk):
             for event in stream_chat(history, operation="general_chat"):
                 if "token" in event:
                     answer_parts.append(event["token"])
-                yield "data: " + json.dumps(event) + "\n\n"
+                yield "data: " + json.dumps(event) + "\\n\\n"
             answer = "".join(answer_parts).strip()
             if answer:
                 ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.ASSISTANT, content=answer)
                 conversation.updated_at = timezone.now()
                 conversation.save(update_fields=["updated_at"])
-            yield "data: " + json.dumps({"done": True}) + "\n\n"
+            yield "data: " + json.dumps({"done": True}) + "\\n\\n"
         except Exception as exc:
-            # Error messages are intentionally generic; never expose provider response bodies or secrets.
-            yield "data: " + json.dumps({"error": str(exc) if isinstance(exc, RuntimeError) else "Local AI request failed. Check the Ollama service and application logs."}) + "\n\n"
-        yield "data: [DONE]\n\n"
+            # Provider errors are sanitized by the service; unexpected errors stay generic.
+            error = str(exc) if isinstance(exc, RuntimeError) else "AI request failed. Check the selected provider and application logs."
+            yield "data: " + json.dumps({"error": error}) + "\\n\\n"
+        yield "data: [DONE]\\n\\n"
     response = StreamingHttpResponse(generate(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
     return response
 
+
 @login_required
 def analyst(request):
-    config = ensure_ai_configuration()
-    provider = config.primary_provider
-    return render(request, "ai/analyst.html", {"model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
+    return render(request, "ai/analyst.html", _provider_display_context())
+
 
 @login_required
 def analyst_stream(request):
@@ -102,17 +120,18 @@ def analyst_stream(request):
         context = analyst_context(include_journal=include_journal)
     except PermissionError as exc:
         return JsonResponse({"error": str(exc)}, status=403)
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + "\\n\\n" + context}, {"role": "user", "content": prompt}]
     operation = "journal_analysis" if include_journal else "goal_analysis"
 
     def generate():
         try:
             for event in stream_chat(messages, operation=operation, approval_granted=approve_remote_journal):
-                yield "data: " + json.dumps(event) + "\n\n"
-            yield "data: " + json.dumps({"done": True}) + "\n\n"
+                yield "data: " + json.dumps(event) + "\\n\\n"
+            yield "data: " + json.dumps({"done": True}) + "\\n\\n"
         except Exception as exc:
-            yield "data: " + json.dumps({"error": str(exc) if isinstance(exc, RuntimeError) else "Local AI request failed. Check the Ollama service and application logs."}) + "\n\n"
-        yield "data: [DONE]\n\n"
+            error = str(exc) if isinstance(exc, RuntimeError) else "AI request failed. Check the selected provider and application logs."
+            yield "data: " + json.dumps({"error": error}) + "\\n\\n"
+        yield "data: [DONE]\\n\\n"
     response = StreamingHttpResponse(generate(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
