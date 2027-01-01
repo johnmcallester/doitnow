@@ -316,6 +316,133 @@ Verify that static assets load successfully in the browser's Network panel. Requ
 
 The application does not expose Django Admin. Requests to `/admin/` should return the custom 404 page.
 
+## Production deployment with Nginx and Gunicorn
+
+The repository includes a systemd unit at [deploy/systemd/doitnow.service](deploy/systemd/doitnow.service). It assumes this layout on the server:
+
+- Application: /opt/doitnow
+- Virtual environment: /opt/doitnow/.venv
+- Environment file: /opt/doitnow/.env
+- Service account: doitnow
+- Nginx group: www-data (change this to nginx on distributions where that is the Nginx worker group)
+- Gunicorn socket: /run/doitnow/gunicorn.sock
+
+### 1. Install the application and create a service account
+
+Create a dedicated, non-login account and deploy the repository under /opt/doitnow. Ensure the service account owns the application directory and can read .env. Do not run Gunicorn as root.
+
+Example on Ubuntu/Debian:
+
+```bash
+sudo useradd --system --home /opt/doitnow --shell /usr/sbin/nologin doitnow
+sudo install -d -o doitnow -g www-data -m 0750 /opt/doitnow
+```
+
+Clone or copy the project into /opt/doitnow, then create the environment and install pinned dependencies:
+
+```bash
+cd /opt/doitnow
+sudo -u doitnow python3.14 -m venv .venv
+sudo -u doitnow .venv/bin/python -m pip install --upgrade pip
+sudo -u doitnow .venv/bin/pip install -r requirements.txt
+```
+
+Copy and configure .env as described in the installation section. For a public HTTPS deployment, set at least:
+
+```dotenv
+DJANGO_DEBUG=false
+DJANGO_ALLOWED_HOSTS=your-domain.example,www.your-domain.example
+DJANGO_CSRF_TRUSTED_ORIGINS=https://your-domain.example,https://www.your-domain.example
+DJANGO_SECURE_SSL_REDIRECT=true
+DJANGO_SESSION_COOKIE_SECURE=true
+DJANGO_CSRF_COOKIE_SECURE=true
+```
+
+Use your actual domain names. Keep .env readable by the doitnow service account and inaccessible to other untrusted users (for example, owner doitnow, mode 0600). Configure PostgreSQL and the encryption keys before starting the service.
+
+### 2. Prepare Django
+
+Run migrations, checks, and static collection as the service account:
+
+```bash
+cd /opt/doitnow
+sudo -u doitnow .venv/bin/python manage.py check
+sudo -u doitnow .venv/bin/python manage.py migrate
+sudo -u doitnow .venv/bin/python manage.py collectstatic --noinput
+```
+
+Create the application owner with createsuperuser if this is a fresh installation.
+
+### 3. Install and enable the systemd unit
+
+Review the unit file before installation. If your Nginx worker group is nginx rather than www-data, change Group=www-data accordingly. The service account must be able to traverse the parent directories and read the project and environment file.
+
+```bash
+sudo install -o root -g root -m 0644 deploy/systemd/doitnow.service /etc/systemd/system/doitnow.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now doitnow
+sudo systemctl status doitnow --no-pager
+sudo journalctl -u doitnow -n 100 --no-pager
+```
+
+The unit creates /run/doitnow at service start and runs Gunicorn on /run/doitnow/gunicorn.sock. The runtime directory is recreated automatically after reboot. Gunicorn uses three workers by default; tune this based on available memory and workload.
+
+### 4. Configure Nginx
+
+Configure Nginx to proxy requests to the Unix socket. Example server block (replace the domain and certificate paths):
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.example www.your-domain.example;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name your-domain.example www.your-domain.example;
+
+    ssl_certificate     /etc/letsencrypt/live/your-domain.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/your-domain.example/privkey.pem;
+
+    client_max_body_size 10m;
+
+    location /static/ {
+        alias /opt/doitnow/staticfiles/;
+        access_log off;
+        expires 7d;
+    }
+
+    location / {
+        proxy_pass http://unix:/run/doitnow/gunicorn.sock;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Nginx must be able to traverse /run/doitnow and connect to the socket. The service uses Group=www-data and a restrictive umask so the socket is group-accessible; make the group match the actual Nginx worker group. Nginx should overwrite, not merely pass through, the X-Forwarded-Proto header. Django trusts this header for HTTPS detection because requests arrive through the local reverse proxy.
+
+Validate and reload Nginx:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### 5. Verify the deployment
+
+```bash
+sudo systemctl is-active doitnow
+sudo journalctl -u doitnow -f
+curl -I https://your-domain.example/
+```
+
+Do not expose Gunicorn's Unix socket or a separate Gunicorn TCP listener publicly. Keep PostgreSQL bound to localhost or a protected private interface, maintain encrypted backups, and use HTTPS for all browser traffic. The service unit is a starting production deployment configuration; review OS permissions, TLS configuration, firewall rules, monitoring, and backup/restore procedures for the host.
+
 ## Configure AI
 
 AI is optional; the goals, journaling, and review features do not require an AI provider.
