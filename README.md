@@ -438,6 +438,37 @@ curl -I https://your-domain.example/
 
 Do not expose Gunicorn's Unix socket or a separate Gunicorn TCP listener publicly. Keep PostgreSQL bound to localhost or a protected private interface, maintain encrypted backups, and use HTTPS for all browser traffic. The service unit is a starting production deployment configuration; review OS permissions, TLS configuration, firewall rules, monitoring, and backup/restore procedures for the host.
 
+## Install DO IT NOW on a mobile device
+
+DO IT NOW includes Progressive Web App (PWA) metadata, a custom charcoal-and-gold icon set, and a service worker. Serve the application over HTTPS (as configured in the Nginx deployment) to enable installation and service-worker features. Browser installation is generally unavailable from an ordinary HTTP origin, except for localhost development.
+
+### Android (Chrome and compatible browsers)
+
+1. Open `https://doitnow.collytech.com` and sign in.
+2. If Chrome offers an install prompt, use **Install app** in the application header or the browser's **Install app** menu.
+3. Confirm installation. DO IT NOW will appear in the launcher and open in standalone app mode.
+
+The in-app install control appears only when the browser exposes its native installation prompt. If it does not appear, use the browser menu and choose **Install app** or **Add to Home screen**.
+
+### iPhone and iPad (Safari)
+
+1. Open the HTTPS site in Safari.
+2. Tap **Share**.
+3. Choose **Add to Home Screen**.
+4. Confirm the name and tap **Add**.
+
+iOS controls the Add to Home Screen flow; it does not expose the same JavaScript installation prompt used by Chromium browsers.
+
+### Offline and privacy behavior
+
+- The service worker is served from `/service-worker.js` with an application-wide scope.
+- The web app manifest defines standalone display mode, theme colors, and scalable app icons.
+- The worker caches the generic offline page and same-origin static assets.
+- Authenticated HTML pages, journal entries, goals, AI conversations, and other dynamic responses are never cached.
+- Offline mode therefore provides a safe fallback screen, not offline access to private application data.
+
+After deploying PWA changes, run `python manage.py collectstatic --noinput`, restart Gunicorn, and reload Nginx. On a device with an older service worker, close and reopen the installed app or clear the site's stored data if the new shell assets do not appear.
+
 ## Configure AI
 
 AI is optional; the goals, journaling, and review features do not require an AI provider.
