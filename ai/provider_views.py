@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from .forms import ProviderForm
@@ -17,58 +18,52 @@ def provider_settings(request):
         form = ProviderForm(request.POST, instance=instance)
         if form.is_valid():
             provider = form.save(commit=False)
-            if not provider.is_enabled and provider.pk in {configuration.primary_provider_id, configuration.fallback_provider_id}:
-                form.add_error("is_enabled", "Select another provider before disabling a configured primary or fallback.")
+            secret = form.cleaned_data.get("api_key", "")
+            try:
+                if secret:
+                    provider.set_api_key(secret)
+                elif form.cleaned_data.get("clear_api_key"):
+                    provider.encrypted_api_key = ""
+                provider.save()
+            except ImproperlyConfigured as exc:
+                form.add_error("api_key", str(exc))
             else:
-                secret = form.cleaned_data.get("api_key", "")
-                try:
-                    if secret:
-                        provider.set_api_key(secret)
-                    elif form.cleaned_data.get("clear_api_key"):
-                        provider.encrypted_api_key = ""
-                    provider.save()
-                except ImproperlyConfigured as exc:
-                    form.add_error("api_key", str(exc))
-                else:
-                    messages.success(request, "Provider saved. Credentials are stored encrypted.")
-                    return redirect("ai_provider_settings")
+                messages.success(request, "Provider saved. It remains disabled until you enable it in the provider list. Credentials are stored encrypted.")
+                return redirect("ai_provider_settings")
     else:
         form = ProviderForm(instance=editing)
     return render(request, "ai/provider_settings.html", {
-        "configuration": configuration, "providers": Provider.objects.order_by("name"),
-        "form": form, "editing": editing,
+        "configuration": configuration,
+        "providers": Provider.objects.order_by("name"),
+        "enabled_provider": Provider.objects.filter(is_enabled=True).first(),
+        "form": form,
+        "editing": editing,
     })
 
-@login_required
-@require_POST
-def provider_select(request, pk, role):
-    configuration = ensure_ai_configuration()
-    provider = get_object_or_404(Provider, pk=pk, is_enabled=True)
-    if role == "primary":
-        if provider.pk == configuration.fallback_provider_id:
-            messages.error(request, "Primary and fallback providers must be different. Select a different fallback first.")
-            return redirect("ai_provider_settings")
-        configuration.primary_provider = provider
-    elif role == "fallback":
-        if provider.pk == configuration.primary_provider_id:
-            messages.error(request, "Primary and fallback providers must be different.")
-            return redirect("ai_provider_settings")
-        configuration.fallback_provider = provider
-    else:
-        messages.error(request, "Unknown provider role.")
-        return redirect("ai_provider_settings")
-    configuration.save()
-    messages.success(request, f"{provider.name} selected as {role} provider.")
-    return redirect("ai_provider_settings")
 
 @login_required
 @require_POST
-def provider_cloud_toggle(request):
-    configuration = ensure_ai_configuration()
-    configuration.cloud_fallback_enabled = request.POST.get("enabled") == "yes"
-    configuration.save(update_fields=["cloud_fallback_enabled", "updated_at"])
-    messages.success(request, "Cloud fallback setting updated.")
+def provider_toggle_enabled(request, pk):
+    ensure_ai_configuration()
+    with transaction.atomic():
+        # Lock rows in a stable order so concurrent enable requests cannot race.
+        providers = list(Provider.objects.select_for_update().order_by("pk"))
+        provider = next((item for item in providers if item.pk == pk), None)
+        if provider is None:
+            messages.error(request, "Provider not found.")
+            return redirect("ai_provider_settings")
+        if provider.is_enabled:
+            provider.is_enabled = False
+            provider.save(update_fields=["is_enabled", "updated_at"])
+            message = f"{provider.name} disabled. AI requests will be unavailable until a provider is enabled."
+        else:
+            Provider.objects.exclude(pk=provider.pk).filter(is_enabled=True).update(is_enabled=False)
+            provider.is_enabled = True
+            provider.save(update_fields=["is_enabled", "updated_at"])
+            message = f"{provider.name} enabled. All other providers have been disabled."
+    messages.success(request, message)
     return redirect("ai_provider_settings")
+
 
 @login_required
 @require_POST
@@ -81,15 +76,6 @@ def provider_test(request, pk):
         messages.error(request, result["error"])
     return redirect("ai_provider_settings")
 
-@login_required
-@require_POST
-def provider_clear_fallback(request):
-    configuration = ensure_ai_configuration()
-    configuration.fallback_provider = None
-    configuration.cloud_fallback_enabled = False
-    configuration.save(update_fields=["fallback_provider", "cloud_fallback_enabled", "updated_at"])
-    messages.success(request, "Fallback provider removed and cloud fallback disabled.")
-    return redirect("ai_provider_settings")
 
 @login_required
 @require_POST
