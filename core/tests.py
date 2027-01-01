@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.db import connection
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
@@ -53,8 +54,16 @@ class CustomErrorPageTests(TestCase):
         ]
         for view, status, template in cases:
             with self.subTest(status=status):
-                response = view(RequestFactory().get("/"))
+                request = RequestFactory().get("/")
+                request.user = AnonymousUser()
+                response = view(request)
                 self.assertEqual(response.status_code, status)
                 self.assertTemplateUsed(response, template)
                 self.assertNotContains(response, "Traceback", status_code=status)
                 self.assertNotContains(response, "SECRET_KEY", status_code=status)
+
+    @override_settings(DEBUG=False)
+    def test_unknown_path_uses_custom_404_handler(self):
+        response = self.client.get("/this-route-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "errors/404.html")
