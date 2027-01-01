@@ -84,7 +84,7 @@ class ProviderSettingsTests(TestCase):
                 Provider.objects.create(name="Second", provider_type="ollama", base_url="http://127.0.0.1:11434/v1", model="qwen3:4b", is_enabled=True)
 
     def test_enabling_another_provider_disables_the_current_one(self):
-        local = ensure_ai_configuration()
+        ensure_ai_configuration()
         local = get_enabled_provider()
         remote = Provider.objects.create(name="Remote enabled test", provider_type="openai_compatible", base_url="https://api.openai.com/v1", model="gpt-test")
         response = self.client.post(reverse("ai_provider_toggle_enabled", args=[remote.pk]))
@@ -96,6 +96,7 @@ class ProviderSettingsTests(TestCase):
         self.assertEqual(Provider.objects.filter(is_enabled=True).count(), 1)
 
     def test_disabling_the_only_enabled_provider_leaves_no_active_provider(self):
+        ensure_ai_configuration()
         provider = get_enabled_provider()
         response = self.client.post(reverse("ai_provider_toggle_enabled", args=[provider.pk]))
         self.assertEqual(response.status_code, 302)
@@ -106,10 +107,12 @@ class ProviderSettingsTests(TestCase):
             next(stream_chat([{"role": "user", "content": "hello"}]))
 
     def test_provider_toggle_requires_post(self):
+        ensure_ai_configuration()
         provider = get_enabled_provider()
         self.assertEqual(self.client.get(reverse("ai_provider_toggle_enabled", args=[provider.pk])).status_code, 405)
 
     def test_stream_uses_only_enabled_provider_and_does_not_fallback(self):
+        ensure_ai_configuration()
         local = get_enabled_provider()
         remote = Provider.objects.create(name="Remote disabled", provider_type="openai_compatible", base_url="https://api.openai.com/v1", model="gpt-test")
         with patch("ai.providers._provider_stream", side_effect=RuntimeError("upstream unavailable")) as provider_stream:
@@ -136,6 +139,7 @@ class ProviderSettingsTests(TestCase):
         self.assertTrue(operation_requires_approval("journal_analysis", remote))
 
     def test_sensitive_operation_blocks_remote_provider_without_approval(self):
+        ensure_ai_configuration()
         local = get_enabled_provider()
         local.is_enabled = False
         local.save(update_fields=["is_enabled"])
