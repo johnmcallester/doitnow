@@ -1,5 +1,4 @@
 import json
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,7 +26,8 @@ def conversation_detail(request, pk):
     conversation = get_object_or_404(Conversation, pk=pk, owner=request.user)
     config = ensure_ai_configuration()
     provider = config.primary_provider
-    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "messages": conversation.messages.all(), "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
+    # Do not shadow Django's messages context processor: the base template uses it for flash notifications.
+    return render(request, "ai/conversation_detail.html", {"conversation": conversation, "chat_messages": conversation.messages.all(), "model": provider.model, "provider": provider.name, "remote": provider.provider_type != "ollama"})
 
 @login_required
 def conversation_stream(request, pk):
@@ -104,6 +104,7 @@ def analyst_stream(request):
         return JsonResponse({"error": str(exc)}, status=403)
     messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
     operation = "journal_analysis" if include_journal else "goal_analysis"
+
     def generate():
         try:
             for event in stream_chat(messages, operation=operation, approval_granted=approve_remote_journal):
