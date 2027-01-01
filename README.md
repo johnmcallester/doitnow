@@ -318,30 +318,30 @@ The application does not expose Django Admin. Requests to `/admin/` should retur
 
 ## Production deployment with Nginx and Gunicorn
 
-The repository includes a systemd unit at [deploy/systemd/doitnow.service](deploy/systemd/doitnow.service). It assumes this layout on the server:
+The repository includes a systemd unit at [deploy/systemd/doitnow.service](deploy/systemd/doitnow.service) and an Nginx site configuration at [deploy/nginx/doitnow.conf](deploy/nginx/doitnow.conf). They assume this layout on the server:
 
-- Application: /opt/doitnow
-- Virtual environment: /opt/doitnow/.venv
-- Environment file: /opt/doitnow/.env
+- Application: /app/doitnow
+- Virtual environment: /app/doitnow/.venv
+- Environment file: /app/doitnow/.env
 - Service account: doitnow
 - Nginx group: www-data (change this to nginx on distributions where that is the Nginx worker group)
 - Gunicorn socket: /run/doitnow/gunicorn.sock
 
 ### 1. Install the application and create a service account
 
-Create a dedicated, non-login account and deploy the repository under /opt/doitnow. Ensure the service account owns the application directory and can read .env. Do not run Gunicorn as root.
+Create a dedicated, non-login account and deploy the repository under /app/doitnow. Ensure the service account owns the application directory and can read .env. Do not run Gunicorn as root.
 
 Example on Ubuntu/Debian:
 
 ```bash
-sudo useradd --system --home /opt/doitnow --shell /usr/sbin/nologin doitnow
-sudo install -d -o doitnow -g www-data -m 0750 /opt/doitnow
+sudo useradd --system --home /app/doitnow --shell /usr/sbin/nologin doitnow
+sudo install -d -o doitnow -g www-data -m 0750 /app/doitnow
 ```
 
-Clone or copy the project into /opt/doitnow, then create the environment and install pinned dependencies:
+Clone or copy the project into /app/doitnow, then create the environment and install pinned dependencies:
 
 ```bash
-cd /opt/doitnow
+cd /app/doitnow
 sudo -u doitnow python3.14 -m venv .venv
 sudo -u doitnow .venv/bin/python -m pip install --upgrade pip
 sudo -u doitnow .venv/bin/pip install -r requirements.txt
@@ -365,7 +365,7 @@ Use your actual domain names. Keep .env readable by the doitnow service account 
 Run migrations, checks, and static collection as the service account:
 
 ```bash
-cd /opt/doitnow
+cd /app/doitnow
 sudo -u doitnow .venv/bin/python manage.py check
 sudo -u doitnow .venv/bin/python manage.py migrate
 sudo -u doitnow .venv/bin/python manage.py collectstatic --noinput
@@ -389,42 +389,37 @@ The unit creates /run/doitnow at service start and runs Gunicorn on /run/doitnow
 
 ### 4. Configure Nginx
 
-Configure Nginx to proxy requests to the Unix socket. Example server block (replace the domain and certificate paths):
+The ready-to-adapt virtual host is [deploy/nginx/doitnow.conf](deploy/nginx/doitnow.conf). It configures:
+
+- HTTP on port 80 redirecting to HTTPS.
+- HTTPS on port 443 for `doitnow.collytech.com` and `www.doitnow.collytech.com`.
+- TLS 1.2 and TLS 1.3.
+- A 25 MB request-body limit.
+- Static files served directly from `/app/doitnow/staticfiles/`.
+- Dynamic requests proxied to the Gunicorn Unix socket at `/run/doitnow/gunicorn.sock`.
+- Forwarded host, client IP, and HTTPS scheme headers.
+
+The certificate paths in the sample use Certbot's standard layout:
 
 ```nginx
-server {
-    listen 80;
-    server_name your-domain.example www.your-domain.example;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name your-domain.example www.your-domain.example;
-
-    ssl_certificate     /etc/letsencrypt/live/your-domain.example/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/your-domain.example/privkey.pem;
-
-    client_max_body_size 10m;
-
-    location /static/ {
-        alias /opt/doitnow/staticfiles/;
-        access_log off;
-        expires 7d;
-    }
-
-    location / {
-        proxy_pass http://unix:/run/doitnow/gunicorn.sock;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
+ssl_certificate     /etc/letsencrypt/live/doitnow.collytech.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/doitnow.collytech.com/privkey.pem;
 ```
 
-Nginx must be able to traverse /run/doitnow and connect to the socket. The service uses Group=www-data and a restrictive umask so the socket is group-accessible; make the group match the actual Nginx worker group. Nginx should overwrite, not merely pass through, the X-Forwarded-Proto header. Django trusts this header for HTTPS detection because requests arrive through the local reverse proxy.
+Obtain and install valid certificates for both hostnames before enabling the HTTPS server block. If your certificate covers only the apex hostname, remove `www.doitnow.collytech.com` from both `server_name` directives or obtain a certificate that covers it too.
+
+On Ubuntu/Debian, install the site configuration and enable it (adjust the repository path if needed):
+
+```bash
+sudo ln -s /app/doitnow/deploy/nginx/doitnow.conf /etc/nginx/sites-available/doitnow
+sudo ln -s /etc/nginx/sites-available/doitnow /etc/nginx/sites-enabled/doitnow
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+On distributions that use `/etc/nginx/conf.d/`, place the configuration there instead. Ensure the Nginx worker account belongs to the `www-data` group used by the systemd unit, or change `Group=` in the unit and the socket-access setup to match the actual Nginx worker group. Nginx must be able to traverse `/app` and `/app/doitnow`, read the collected static files, and connect to the socket.
+
+Nginx must overwrite, not merely pass through, the `X-Forwarded-Proto` header. Django trusts this header for HTTPS detection because requests arrive through the local reverse proxy.
 
 Validate and reload Nginx:
 
@@ -442,6 +437,37 @@ curl -I https://your-domain.example/
 ```
 
 Do not expose Gunicorn's Unix socket or a separate Gunicorn TCP listener publicly. Keep PostgreSQL bound to localhost or a protected private interface, maintain encrypted backups, and use HTTPS for all browser traffic. The service unit is a starting production deployment configuration; review OS permissions, TLS configuration, firewall rules, monitoring, and backup/restore procedures for the host.
+
+## Install DO IT NOW on a mobile device
+
+DO IT NOW includes Progressive Web App (PWA) metadata, a custom charcoal-and-muted-gold icon set, and a service worker. Serve the application over HTTPS to enable installation and service-worker features. Browser installation is generally unavailable from an ordinary HTTP origin, except for localhost development.
+
+### Android (Chrome and compatible browsers)
+
+1. Open `https://doitnow.collytech.com` and sign in.
+2. If Chrome offers an install prompt, use **Install app** in the application header or the browser's **Install app** menu.
+3. Confirm installation. DO IT NOW will appear in the launcher and open in standalone app mode.
+
+The in-app install control appears only when the browser exposes its native installation prompt. If it does not appear, use the browser menu and choose **Install app** or **Add to Home screen**.
+
+### iPhone and iPad (Safari)
+
+1. Open the HTTPS site in Safari.
+2. Tap **Share**.
+3. Choose **Add to Home Screen**.
+4. Confirm the name and tap **Add**.
+
+iOS controls the Add to Home Screen flow; it does not expose the same JavaScript installation prompt used by Chromium browsers.
+
+### Offline and privacy behavior
+
+- The service worker is served from `/service-worker.js` with an application-wide scope.
+- The web app manifest defines standalone display mode, theme colors, and scalable app icons.
+- The worker caches the generic offline page and same-origin static assets.
+- Authenticated HTML pages, journal entries, goals, AI conversations, and other dynamic responses are never cached.
+- Offline mode therefore provides a safe fallback screen, not offline access to private application data.
+
+After deploying PWA changes, run `python manage.py collectstatic --noinput`, restart Gunicorn, and reload Nginx. On a device with an older service worker, close and reopen the installed app or clear the site's stored data if updated assets do not appear.
 
 ## Configure AI
 
