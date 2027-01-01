@@ -5,18 +5,18 @@ Wants=postgresql.service
 
 [Service]
 Type=notify
+NotifyAccess=main
 User=doitnow
 Group=www-data
-WorkingDirectory=/opt/doitnow
-EnvironmentFile=/opt/doitnow/.env
+WorkingDirectory=/app/doitnow
+EnvironmentFile=/app/doitnow/.env
 
 RuntimeDirectory=doitnow
 RuntimeDirectoryMode=0750
 UMask=0007
 
-ExecStart=/opt/doitnow/.venv/bin/gunicorn \
+ExecStart=/app/doitnow/.venv/bin/gunicorn \
     --workers 3 \
-    --systemd \
     --bind unix:/run/doitnow/gunicorn.sock \
     --umask 007 \
     --access-logfile - \
