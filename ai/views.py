@@ -76,18 +76,18 @@ def conversation_stream(request, pk):
             for event in stream_chat(history, operation="general_chat"):
                 if "token" in event:
                     answer_parts.append(event["token"])
-                yield "data: " + json.dumps(event) + "\\n\\n"
+                yield "data: " + json.dumps(event) + "\n\n"
             answer = "".join(answer_parts).strip()
             if answer:
                 ChatMessage.objects.create(conversation=conversation, role=ChatMessage.Role.ASSISTANT, content=answer)
                 conversation.updated_at = timezone.now()
                 conversation.save(update_fields=["updated_at"])
-            yield "data: " + json.dumps({"done": True}) + "\\n\\n"
+            yield "data: " + json.dumps({"done": True}) + "\n\n"
         except Exception as exc:
             # Provider errors are sanitized by the service; unexpected errors stay generic.
             error = str(exc) if isinstance(exc, RuntimeError) else "AI request failed. Check the selected provider and application logs."
-            yield "data: " + json.dumps({"error": error}) + "\\n\\n"
-        yield "data: [DONE]\\n\\n"
+            yield "data: " + json.dumps({"error": error}) + "\n\n"
+        yield "data: [DONE]\n\n"
     response = StreamingHttpResponse(generate(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
@@ -120,18 +120,18 @@ def analyst_stream(request):
         context = analyst_context(include_journal=include_journal)
     except PermissionError as exc:
         return JsonResponse({"error": str(exc)}, status=403)
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + "\\n\\n" + context}, {"role": "user", "content": prompt}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + "\n\n" + context}, {"role": "user", "content": prompt}]
     operation = "journal_analysis" if include_journal else "goal_analysis"
 
     def generate():
         try:
             for event in stream_chat(messages, operation=operation, approval_granted=approve_remote_journal):
-                yield "data: " + json.dumps(event) + "\\n\\n"
-            yield "data: " + json.dumps({"done": True}) + "\\n\\n"
+                yield "data: " + json.dumps(event) + "\n\n"
+            yield "data: " + json.dumps({"done": True}) + "\n\n"
         except Exception as exc:
             error = str(exc) if isinstance(exc, RuntimeError) else "AI request failed. Check the selected provider and application logs."
-            yield "data: " + json.dumps({"error": error}) + "\\n\\n"
-        yield "data: [DONE]\\n\\n"
+            yield "data: " + json.dumps({"error": error}) + "\n\n"
+        yield "data: [DONE]\n\n"
     response = StreamingHttpResponse(generate(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
