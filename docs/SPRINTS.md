@@ -148,7 +148,7 @@ Do not begin the next sprint with failing acceptance tests or unresolved securit
 - All AI operations use the single enabled provider. A provider failure returns an error; no fallback or automatic provider switching is performed.
 - Journal analysis, personal assessments, and periodic reviews require explicit approval before remote processing.
 - Enabling a provider automatically disables every other provider. Disabling the active provider leaves the application with no active model until another provider is enabled.
-- Audit records contain provider/fallback metadata, not sensitive prompt content.
+- Audit records contain provider selection metadata, not sensitive prompt content.
 - Backup restore succeeds on a clean database.
 - Security, regression, and CI suites pass.
 
